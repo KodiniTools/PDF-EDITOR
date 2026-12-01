@@ -10,6 +10,7 @@
 #   git clone https://github.com/KodiniTools/PDF-EDITOR.git /opt/kodini-build/pdf-editor
 #   chmod +x /opt/kodini-build/pdf-editor/deploy/deploy.sh
 #   nginx-Block aus deploy/nginx-pdf-editor.conf einfuegen, nginx -t && systemctl reload nginx
+#   (der Block braucht 'ssi on;': Navigation und Footer kommen per SSI aus /partials/)
 #
 # Aufruf:
 #   /opt/kodini-build/pdf-editor/deploy/deploy.sh          # deployen
@@ -38,7 +39,7 @@ main() {
   case "${1:-}" in
     -n | --dry-run) dry_run=1 ;;
     -h | --help)
-      sed -n '3,23p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
+      sed -n '3,24p' "${BASH_SOURCE[0]}" | sed 's/^# \?//'
       return 0
       ;;
     '') ;;
@@ -136,6 +137,15 @@ main() {
     err "Live-Verzeichnis wurde nicht angefasst."
     return 1
   fi
+  # Navigation und Footer kommen per SSI (nginx), nicht aus dem Build.
+  local partial
+  for partial in nav footer; do
+    if ! grep -q "<!--#include virtual=\"/partials/$partial.html\" -->" dist/index.html; then
+      err "dist/index.html enthaelt keine SSI-Anweisung fuer /partials/$partial.html."
+      err "Live-Verzeichnis wurde nicht angefasst."
+      return 1
+    fi
+  done
   log "Build ok: $(find dist -type f | wc -l) Dateien, Asset-Praefix ${BASE_PATH} stimmt."
 
   # --- 4. Ausliefern -------------------------------------------------------
@@ -190,7 +200,14 @@ main() {
       err "Im nginx-Block fehlt der .mjs-Typ (siehe deploy/nginx-pdf-editor.conf)."
       return 1
     fi
-    log "$URL antwortet mit 200, Worker ok. Fertig."
+    # Steht die Anweisung noch im ausgelieferten HTML, hat nginx sie nicht ersetzt.
+    if curl -s "$URL" | grep -q '<!--#include virtual='; then
+      err "$URL liefert die SSI-Anweisungen unveraendert aus: Navigation und Footer fehlen."
+      err "Im nginx-Block fehlt 'ssi on;' (siehe deploy/nginx-pdf-editor.conf),"
+      err "danach: nginx -t && systemctl reload nginx"
+      return 1
+    fi
+    log "$URL antwortet mit 200, Worker ok, Navigation/Footer per SSI eingesetzt. Fertig."
   else
     log "Fertig. (curl nicht vorhanden, keine Gegenprobe)"
   fi

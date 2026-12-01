@@ -67,6 +67,8 @@ Jedes Update:
 
 Das Script prüft Node-Version, Asset-Präfix und dass der pdf.js-Worker (`.mjs`) als JavaScript ausgeliefert wird.
 
+Navigation, Footer und Chat-Assistent kommen in der öffentlichen Variante per SSI aus `/partials/` (wie bei den anderen Kodini-Tools): `dist/index.html` enthält nur `<!--#include virtual="/partials/nav.html" -->` bzw. `footer.html`, nginx setzt bei jedem Aufruf den aktuellen Stand ein. Dafür braucht der nginx-Block `ssi on;` (siehe `deploy/nginx-pdf-editor.conf`); `deploy.sh` meldet einen Fehler, wenn die Anweisungen unersetzt ausgeliefert werden. Änderungen an Navigation, Footer oder Assistent brauchen damit keinen neuen Build. Der Entwicklungsserver (`pnpm dev`) setzt die Partials weiterhin selbst ein (`partials/` im Repo), ebenso ein Build mit `KODINI_PARTIALS=bundle` (z. B. für `pnpm preview`). Die private Variante hat weder Navigation noch Footer.
+
 ## Private Variante (kodinitools.com/pdf-editor-privat)
 
 Gleicher Quellcode, eigener Build-Modus `private`. Nur für die Eigennutzung, hinter Basic Auth, nicht indexiert.
