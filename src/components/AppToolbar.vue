@@ -295,10 +295,22 @@ function onFileChange(e: Event): void {
 }
 
 /** Kontextzeile ohne Inhalt: weder Auswahl noch Werkzeug mit eigenen Einstellungen. */
-const TOOLS_WITH_OPTIONS: readonly Tool[] = ['text', 'highlight', 'cover', 'redact', 'signature']
+const TOOLS_WITH_OPTIONS: readonly Tool[] = [
+  'edit-text',
+  'text',
+  'highlight',
+  'cover',
+  'redact',
+  'signature',
+]
 const contextEmpty = computed(
-  () => !store.selectedAnnotation && !TOOLS_WITH_OPTIONS.includes(store.tool),
+  () =>
+    !store.selectedAnnotation &&
+    store.clipboardCount === 0 &&
+    !TOOLS_WITH_OPTIONS.includes(store.tool),
 )
+/** Etwas zum Kopieren vorhanden: ausgewähltes Element oder markierte Textzeilen. */
+const canCopy = computed(() => !!store.selectedAnnotation || store.markedLines.length > 0)
 
 function chooseTool(id: Tool): void {
   store.setTool(id)
@@ -647,6 +659,57 @@ function chooseTool(id: Tool): void {
           />
         </label>
         <span class="pdf-control-muted">mm</span>
+      </div>
+
+      <!-- Kopieren und Einfügen, auch auf einer anderen Seite.
+           data-text-style-controls: Fokus hier beendet die Textbearbeitung nicht (PageEditor). -->
+      <div
+        v-if="store.tool === 'edit-text' || canCopy || store.clipboardCount > 0"
+        class="pdf-tool-group flex items-center gap-1 text-sm"
+        role="group"
+        :aria-label="t('toolbar.copyPaste')"
+        data-text-style-controls
+        data-testid="copy-paste"
+      >
+        <button
+          v-if="store.tool === 'edit-text'"
+          type="button"
+          class="tb-btn"
+          :class="{ 'ring-2 pdf-control-accent-ring': store.lineMarkMode }"
+          :aria-pressed="store.lineMarkMode"
+          :title="t('toolbar.markLinesHint')"
+          data-testid="mark-lines"
+          @click="store.lineMarkMode = !store.lineMarkMode"
+        >
+          {{ t('toolbar.markLines') }}
+        </button>
+        <button
+          v-if="store.tool === 'edit-text' || canCopy"
+          type="button"
+          class="tb-btn"
+          :disabled="!canCopy"
+          :title="t('toolbar.copyHint')"
+          data-testid="copy-selection"
+          @click="store.copySelection()"
+        >
+          {{
+            store.markedLines.length > 1
+              ? t('toolbar.copyLines', { n: store.markedLines.length })
+              : store.markedLines.length === 1
+                ? t('toolbar.copyLine')
+                : t('toolbar.copy')
+          }}
+        </button>
+        <button
+          v-if="store.clipboardCount > 0"
+          type="button"
+          class="tb-btn"
+          :title="t('toolbar.pasteHint')"
+          data-testid="paste-clipboard"
+          @click="store.pasteClipboard()"
+        >
+          {{ t('toolbar.paste', { n: store.clipboardCount }) }}
+        </button>
       </div>
 
       <button

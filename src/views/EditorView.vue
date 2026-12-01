@@ -176,6 +176,12 @@ function onKeyDown(e: KeyboardEvent): void {
     } else if (lower === 'd' && store.selectedAnnotationId) {
       e.preventDefault()
       store.duplicateSelectedAnnotation()
+    } else if (lower === 'c' && !e.shiftKey) {
+      // Ohne Auswahl bleibt das Kopieren dem Browser überlassen.
+      if (store.copySelection() > 0) e.preventDefault()
+    } else if (lower === 'v' && !e.shiftKey && store.clipboardCount > 0) {
+      e.preventDefault()
+      store.pasteClipboard()
     }
     return
   }

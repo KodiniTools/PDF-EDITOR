@@ -548,11 +548,19 @@ const editableLines = computed(() => {
   return textLines.value.filter((l) => !replaced.has(l.key))
 })
 
+const markedLineKeys = computed(() => new Set(store.markedLines.map((l) => l.key)))
+
 function onLinePointerDown(e: PointerEvent, line: TextLine): void {
   if (e.button !== 0) return
   e.stopPropagation()
   e.preventDefault()
   stopEditing()
+  // Zum Kopieren markieren statt bearbeiten: Markiermodus oder Umschalt-/Strg-Klick.
+  if (store.lineMarkMode || e.shiftKey || e.ctrlKey || e.metaKey) {
+    store.selectedAnnotationId = null
+    store.toggleLineMark(line)
+    return
+  }
   const group = store.newGroup('edit')
   const id = store.replaceTextLine(props.page.id, line, group)
   if (id) void startTextEdit(id, group)
@@ -594,14 +602,23 @@ function px(v: number): string {
         <div
           v-for="line in editableLines"
           :key="line.key"
-          class="absolute cursor-text rounded-sm outline-1 outline-blue-400/40 hover:bg-blue-500/15 hover:outline-blue-500"
+          class="absolute rounded-sm"
+          :class="[
+            store.lineMarkMode ? 'cursor-copy' : 'cursor-text',
+            markedLineKeys.has(line.key)
+              ? 'bg-emerald-500/25 outline-2 outline-emerald-600'
+              : 'outline-1 outline-blue-400/40 hover:bg-blue-500/15 hover:outline-blue-500',
+          ]"
           :style="{
             left: px(line.x - 1),
             top: px(line.top - 1),
             width: px(line.width + 2),
             height: px(line.height + 2),
           }"
-          :title="t('editor.editLine', { text: line.text })"
+          :title="
+            t(store.lineMarkMode ? 'editor.markLine' : 'editor.editLine', { text: line.text })
+          "
+          :data-marked="markedLineKeys.has(line.key) ? '' : undefined"
           data-testid="text-line"
           @pointerdown="onLinePointerDown($event, line)"
         />
@@ -775,11 +792,7 @@ function px(v: number): string {
         "
         class="pointer-events-none absolute inset-x-4 top-4 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800 shadow"
       >
-        {{
-          textLinesState === 'error'
-            ? t('editor.textDetectFailed')
-            : t('editor.noEditableText')
-        }}
+        {{ textLinesState === 'error' ? t('editor.textDetectFailed') : t('editor.noEditableText') }}
       </p>
     </div>
   </div>

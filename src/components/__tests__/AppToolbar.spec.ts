@@ -453,4 +453,57 @@ describe('AppToolbar', () => {
     await vi.waitFor(() => expect(store.pages).toHaveLength(0))
     wrapper.unmount()
   })
+
+  it('bietet Kopieren und Einfügen an und fügt auf der gewählten Seite ein', async () => {
+    const store = useDocumentStore()
+    const page = (id: string) => ({
+      id,
+      sourceId: 's',
+      sourceIndex: 0,
+      box: { x: 0, y: 0, width: 600, height: 800 },
+      baseRotation: 0 as const,
+      rotation: 0 as const,
+      annotations: [],
+    })
+    store.pages.push(page('p1'), page('p2'))
+    store.selectedPageId = 'p1'
+    const wrapper = mount(AppToolbar, { attachTo: document.body })
+    await wrapper.vm.$nextTick()
+    expect(wrapper.find('[data-testid="copy-paste"]').exists()).toBe(false)
+
+    // „Text bearbeiten“: Markiermodus und (noch gesperrtes) Kopieren.
+    store.setTool('edit-text')
+    await wrapper.vm.$nextTick()
+    const mark = wrapper.get('[data-testid="mark-lines"]')
+    expect(mark.attributes('aria-pressed')).toBe('false')
+    await mark.trigger('click')
+    expect(store.lineMarkMode).toBe(true)
+    expect(wrapper.get('[data-testid="copy-selection"]').attributes('disabled')).toBeDefined()
+
+    store.toggleLineMark({
+      key: 'k',
+      text: 'Zeile',
+      x: 10,
+      top: 20,
+      width: 30,
+      height: 12,
+      baseline: 29,
+      fontSize: 12,
+      font: 'sans',
+      segments: [],
+    })
+    await wrapper.vm.$nextTick()
+    const copy = wrapper.get('[data-testid="copy-selection"]')
+    expect(copy.text()).toBe('Zeile kopieren')
+    await copy.trigger('click')
+
+    store.selectPage('p2')
+    await wrapper.vm.$nextTick()
+    const paste = wrapper.get('[data-testid="paste-clipboard"]')
+    expect(paste.text()).toBe('Einfügen (1)')
+    await paste.trigger('click')
+    expect(store.pages[1]!.annotations).toMatchObject([{ kind: 'text', text: 'Zeile' }])
+    expect(store.pages[0]!.annotations).toHaveLength(0)
+    wrapper.unmount()
+  })
 })

@@ -121,6 +121,18 @@ export const de = {
   'toolbar.alignLeft': 'Linksbündig',
   'toolbar.alignCenter': 'Zentriert',
   'toolbar.alignRight': 'Rechtsbündig',
+  'toolbar.copyPaste': 'Kopieren und Einfügen',
+  'toolbar.copy': 'Kopieren',
+  'toolbar.copyLine': 'Zeile kopieren',
+  'toolbar.copyLines': '{n} Zeilen kopieren',
+  'toolbar.copyHint':
+    'Ausgewähltes Element oder markierte Zeilen kopieren (Strg+C). Das Original bleibt unverändert.',
+  'toolbar.paste': 'Einfügen ({n})',
+  'toolbar.pasteHint':
+    'Kopiertes auf der aktuellen Seite einfügen (Strg+V). Vorher links die gewünschte Seite wählen.',
+  'toolbar.markLines': 'Zeilen markieren',
+  'toolbar.markLinesHint':
+    'Ein: Klick auf eine Zeile markiert sie zum Kopieren, statt sie zu bearbeiten. Geht auch mit Umschalt+Klick.',
   'toolbar.contextHint': 'Text oder Bild anklicken, um Format und Position einzustellen.',
   'toolbar.position': 'Position von Text oder Bild',
   'toolbar.positionHint':
@@ -254,6 +266,7 @@ export const de = {
   'pages.removeHint': 'Seite löschen (Umschalt+Entf)',
 
   'editor.editLine': 'Bearbeiten: {text}',
+  'editor.markLine': 'Zum Kopieren markieren: {text}',
   'editor.imageAlt': 'Bild',
   'editor.annotationText': 'Annotationstext',
   'editor.deleteHint': 'Löschen (Entf)',
@@ -292,6 +305,8 @@ export const de = {
   'shortcuts.selection.nudge': 'um 1 pt verschieben',
   'shortcuts.selection.nudgeBig': 'um 10 pt verschieben',
   'shortcuts.selection.duplicate': 'duplizieren',
+  'shortcuts.selection.copy': 'kopieren (auch markierte Textzeilen)',
+  'shortcuts.selection.paste': 'Kopiertes auf der aktuellen Seite einfügen',
   'shortcuts.selection.delete': 'löschen',
   'shortcuts.selection.deselect': 'Auswahl aufheben',
   'shortcuts.pages': 'Seiten',

@@ -116,6 +116,18 @@ export const en: Record<MessageKey, string> = {
   'toolbar.alignLeft': 'Align left',
   'toolbar.alignCenter': 'Centre',
   'toolbar.alignRight': 'Align right',
+  'toolbar.copyPaste': 'Copy and paste',
+  'toolbar.copy': 'Copy',
+  'toolbar.copyLine': 'Copy line',
+  'toolbar.copyLines': 'Copy {n} lines',
+  'toolbar.copyHint':
+    'Copy the selected element or the marked lines (Ctrl+C). The original stays unchanged.',
+  'toolbar.paste': 'Paste ({n})',
+  'toolbar.pasteHint':
+    'Paste the copied content on the current page (Ctrl+V). Choose the page on the left first.',
+  'toolbar.markLines': 'Mark lines',
+  'toolbar.markLinesHint':
+    'On: clicking a line marks it for copying instead of editing it. Shift+click works too.',
   'toolbar.contextHint': 'Click a text or image to set its format and position.',
   'toolbar.position': 'Position of text or image',
   'toolbar.positionHint':
@@ -248,6 +260,7 @@ export const en: Record<MessageKey, string> = {
   'pages.removeHint': 'Delete page (Shift+Del)',
 
   'editor.editLine': 'Edit: {text}',
+  'editor.markLine': 'Mark for copying: {text}',
   'editor.imageAlt': 'Image',
   'editor.annotationText': 'Annotation text',
   'editor.deleteHint': 'Delete (Del)',
@@ -284,6 +297,8 @@ export const en: Record<MessageKey, string> = {
   'shortcuts.selection.nudge': 'move by 1 pt',
   'shortcuts.selection.nudgeBig': 'move by 10 pt',
   'shortcuts.selection.duplicate': 'duplicate',
+  'shortcuts.selection.copy': 'copy (also marked lines of text)',
+  'shortcuts.selection.paste': 'paste the copied content on the current page',
   'shortcuts.selection.delete': 'delete',
   'shortcuts.selection.deselect': 'clear selection',
   'shortcuts.pages': 'Pages',

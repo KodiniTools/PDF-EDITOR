@@ -372,4 +372,121 @@ describe('document store', () => {
     await store.addFiles([await pdfFile('a.pdf', 1), await pdfFile('b.pdf', 1)])
     expect(store.hasUnsavedChanges()).toBe(true)
   })
+
+  it('kopiert markierte Zeilen und fügt sie auf einer anderen Seite ein (ein Undo-Schritt)', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 2)])
+    const [first, second] = store.pages
+    const line = (key: string, top: number) => ({
+      key,
+      text: `Zeile ${key}`,
+      x: 10,
+      top,
+      width: 30,
+      height: 12,
+      baseline: top + 9,
+      fontSize: 12,
+      font: 'sans' as const,
+      segments: [],
+    })
+    const undoBefore = store.undoCount
+    store.setTool('edit-text')
+    store.toggleLineMark(line('a', 20))
+    store.toggleLineMark(line('b', 40))
+    store.toggleLineMark(line('c', 60))
+    store.toggleLineMark(line('b', 40)) // wieder abgewählt
+    expect(store.markedLines.map((l) => l.key)).toEqual(['a', 'c'])
+
+    expect(store.copySelection()).toBe(2)
+    expect(store.clipboardCount).toBe(2)
+    expect(store.markedLines).toHaveLength(0)
+    // Kopieren ändert das Dokument nicht.
+    expect(first!.annotations).toHaveLength(0)
+    expect(store.undoCount).toBe(undoBefore)
+
+    store.selectPage(second!.id)
+    expect(store.pasteClipboard()).toBe(2)
+    const pasted = store.pages[1]!.annotations
+    expect(pasted).toMatchObject([
+      { kind: 'text', text: 'Zeile a', x: 10, fontSize: 12 },
+      { kind: 'text', text: 'Zeile c', x: 10, fontSize: 12 },
+    ])
+    // Kopien ersetzen keine Originalzeile und bringen keine Abdeckung mit.
+    expect(pasted.every((a) => a.kind === 'text' && !a.replacesKey && !a.coverId)).toBe(true)
+    expect(store.tool).toBe('select')
+    expect(store.selectedAnnotationId).toBe(pasted[1]!.id)
+
+    // Mehrfach einfügen geht; alles zusammen ist je ein Undo-Schritt.
+    store.pasteClipboard()
+    expect(store.pages[1]!.annotations).toHaveLength(4)
+    store.undo()
+    expect(store.pages[1]!.annotations).toHaveLength(2)
+    store.undo()
+    expect(store.pages[1]!.annotations).toHaveLength(0)
+    expect(store.clipboardCount).toBe(2)
+  })
+
+  it('kopiert das ausgewählte Element, versetzt auf derselben Seite und bleibt in der Seite', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 2)]) // Seiten 100×200 und 101×200
+    const page = store.pages[0]!
+    const id = store.addAnnotation(page.id, {
+      kind: 'highlight',
+      x: 70,
+      y: 170,
+      width: 25,
+      height: 25,
+      color: '#facc15',
+    })
+    expect(store.copySelection()).toBe(1)
+
+    // Gleiche Seite: je Einfügen 10 pt versetzt, aber nie über den Seitenrand hinaus.
+    store.pasteClipboard()
+    store.pasteClipboard()
+    const anns = store.pages[0]!.annotations
+    expect(anns).toHaveLength(3)
+    expect(anns[0]).toMatchObject({ id, x: 70, y: 170 })
+    expect(anns[1]).toMatchObject({ x: 75, y: 175 })
+    expect(anns[2]).toMatchObject({ x: 75, y: 175 })
+
+    // Andere Seite: gleiche Stelle wie im Original.
+    store.selectPage(store.pages[1]!.id)
+    store.pasteClipboard()
+    expect(store.pages[1]!.annotations[0]).toMatchObject({ kind: 'highlight', x: 70, y: 170 })
+
+    // Ohne Auswahl bleibt die Zwischenablage, wie sie ist.
+    store.selectedAnnotationId = null
+    expect(store.copySelection()).toBe(0)
+    expect(store.clipboardCount).toBe(1)
+
+    await store.reset()
+    expect(store.clipboardCount).toBe(0)
+    expect(store.pasteClipboard()).toBe(0)
+  })
+
+  it('kopiert eine ersetzte Zeile ohne Bezug zur Originalzeile', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 2)])
+    const page = store.pages[0]!
+    store.replaceTextLine(page.id, {
+      key: 'k1',
+      text: 'Alt',
+      x: 10,
+      top: 20,
+      width: 30,
+      height: 12,
+      baseline: 29,
+      fontSize: 12,
+      font: 'sans',
+      segments: [],
+    })
+    expect(store.copySelection()).toBe(1)
+    store.selectPage(store.pages[1]!.id)
+    store.pasteClipboard()
+    const copy = store.pages[1]!.annotations
+    expect(copy).toHaveLength(1)
+    expect(copy[0]).toMatchObject({ kind: 'text', text: 'Alt' })
+    const pasted = copy[0]!
+    expect(pasted.kind === 'text' && (pasted.replacesKey ?? pasted.coverId)).toBeUndefined()
+  })
 })
