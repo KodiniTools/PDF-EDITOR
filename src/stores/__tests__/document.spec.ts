@@ -317,4 +317,59 @@ describe('document store', () => {
     expect(Math.round(store.pages[0]!.box.width)).toBe(595)
     expect(store.suggestedFileName).toBe('scan-bearbeitet.pdf')
   })
+
+  it('bettet für č, ć, đ eine Unicode-Schrift ein statt „?“ zu schreiben', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 1)])
+    const page = store.pages[0]!
+    store.addAnnotation(page.id, {
+      kind: 'text',
+      text: 'Čestitam đaci, ćao',
+      fontSize: 12,
+      color: '#000000',
+      x: 10,
+      y: 10,
+    })
+    const out = await PDFDocument.load(await store.exportDocument())
+    const objects = out.context.enumerateIndirectObjects().map(([, obj]) => String(obj))
+    expect(objects.some((s) => /\/BaseFont\s*\/\S*DejaVuSans/.test(s))).toBe(true)
+  })
+
+  it('bleibt ohne Sonderzeichen bei den Standardschriften', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 1)])
+    const page = store.pages[0]!
+    store.addAnnotation(page.id, {
+      kind: 'text',
+      text: 'Grüße, 5 €',
+      fontSize: 12,
+      color: '#000000',
+      x: 10,
+      y: 10,
+    })
+    const out = await PDFDocument.load(await store.exportDocument())
+    const objects = out.context.enumerateIndirectObjects().map(([, obj]) => String(obj))
+    expect(objects.some((s) => s.includes('DejaVu'))).toBe(false)
+    expect(objects.some((s) => /\/BaseFont\s*\/Helvetica\b/.test(s))).toBe(true)
+  })
+
+  it('erkennt nicht exportierte Änderungen', async () => {
+    const store = useDocumentStore()
+    expect(store.hasUnsavedChanges()).toBe(false)
+    // Eine frisch geöffnete einzelne Datei ist noch keine Änderung.
+    await store.addFiles([await pdfFile('a.pdf', 2)])
+    expect(store.hasUnsavedChanges()).toBe(false)
+    store.rotatePage(store.pages[0]!.id, 'cw')
+    expect(store.hasUnsavedChanges()).toBe(true)
+    store.undo()
+    expect(store.hasUnsavedChanges()).toBe(false)
+    store.removePage(store.pages[1]!.id)
+    store.markSaved()
+    expect(store.hasUnsavedChanges()).toBe(false)
+    await store.reset()
+    expect(store.hasUnsavedChanges()).toBe(false)
+    // Zusammenführen mehrerer Dateien ist eine Änderung.
+    await store.addFiles([await pdfFile('a.pdf', 1), await pdfFile('b.pdf', 1)])
+    expect(store.hasUnsavedChanges()).toBe(true)
+  })
 })

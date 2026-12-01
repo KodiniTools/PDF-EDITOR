@@ -71,4 +71,10 @@ describe('i18n', () => {
       expect(en[key].trim()).not.toBe('')
     }
   })
+
+  it('spricht Nutzer im Deutschen nicht mit „du“ an', () => {
+    const duForm = /\b(du|dich|dir|dein\w*|wählst|kannst|tippe)\b/i
+    const offenders = Object.entries(de).filter(([, text]) => duForm.test(text))
+    expect(offenders).toEqual([])
+  })
 })

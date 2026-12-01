@@ -777,8 +777,8 @@ function px(v: number): string {
       >
         {{
           textLinesState === 'error'
-            ? 'Text konnte nicht erkannt werden.'
-            : 'Auf dieser Seite wurde kein bearbeitbarer Text gefunden (z. B. eingescanntes Dokument).'
+            ? t('editor.textDetectFailed')
+            : t('editor.noEditableText')
         }}
       </p>
     </div>

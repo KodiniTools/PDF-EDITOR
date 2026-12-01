@@ -359,7 +359,7 @@ async function embedFonts(
       bold: await doc.embedFont(StandardFonts.HelveticaBold),
     }
   }
-  const { embedUnicodeFont } = await import('../fonts/unicode')
+  const { embedUnicodeFont } = await import('@/lib/fonts/unicode')
   const regular = await embedUnicodeFont(doc, 'sans')
   const bold = await embedUnicodeFont(doc, 'sans-bold')
   unicodeFonts.add(regular)

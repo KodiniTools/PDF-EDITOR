@@ -2,6 +2,7 @@ import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 
 import { looksLikePdf, readFileBytes } from '@/lib/file'
+import { unicodeExportFont } from '@/lib/fonts/exportFont'
 import { placeOnPage, readImageFile, type LoadedImage } from '@/lib/image'
 import { imageToPdf, imageTypeOf, looksLikeImage, SCAN_MAX_SIDE } from '@/lib/imagePdf'
 import {
@@ -143,7 +144,29 @@ export const useDocumentStore = defineStore('document', () => {
   /** Lädt PDFs und hängt deren Seiten an (Mehrfachauswahl = Zusammenführen). */
   async function addFiles(files: readonly File[]): Promise<AddFilesResult> {
     if (files.length === 0) return { added: 0, errors: [] }
-    return history.recordAsync(() => loadFiles(files))
+    const wasEmpty = pages.value.length === 0
+    const result = await history.recordAsync(() => loadFiles(files))
+    // Eine einzelne frisch geöffnete Datei ist noch keine Änderung (die Datei liegt ja vor).
+    if (wasEmpty && files.length === 1 && result.added > 0) markSaved()
+    return result
+  }
+
+  // ---- Nicht exportierte Änderungen (Rückfrage bei „Schließen“) ------------
+  /** Stand der Seiten beim letzten vollständigen Export (bzw. nach dem Öffnen einer Datei). */
+  let savedState: string | null = null
+
+  function pagesJson(): string {
+    return JSON.stringify(pages.value)
+  }
+
+  /** Aktuellen Stand als gesichert merken (nach Export aller Seiten). */
+  function markSaved(): void {
+    savedState = pagesJson()
+  }
+
+  /** Gibt es Änderungen, die seit dem letzten vollständigen Export nicht gesichert sind? */
+  function hasUnsavedChanges(): boolean {
+    return pages.value.length > 0 && pagesJson() !== savedState
   }
 
   async function loadFiles(files: readonly File[]): Promise<AddFilesResult> {
@@ -362,7 +385,8 @@ export const useDocumentStore = defineStore('document', () => {
         const formValues = useFormStore().valuesForExport(exportPages)
         return (await exportWithRedactions(sourceBytes, exportPages, { formValues })).bytes
       }
-      return await exportPdf(sourceBytes, exportPages)
+      // Zeichen außerhalb von WinAnsi (č, ć, đ …): eingebettete Unicode-Schrift statt „?“.
+      return await exportPdf(sourceBytes, exportPages, { unicodeFont: unicodeExportFont })
     } catch (err) {
       console.error('[pdf-editor] Export fehlgeschlagen', err)
       error.value = t('error.exportFailed', { message: messageOf(err) })
@@ -449,6 +473,7 @@ export const useDocumentStore = defineStore('document', () => {
     selectedAnnotationId.value = null
     markedPageIds.value = []
     error.value = null
+    savedState = null
     await Promise.allSettled(ids.map((id) => closeDocument(id)))
   }
 
@@ -477,6 +502,8 @@ export const useDocumentStore = defineStore('document', () => {
     selectedPageIndex,
     suggestedFileName,
     addFiles,
+    markSaved,
+    hasUnsavedChanges,
     selectPage,
     ...recorded,
     addImage,

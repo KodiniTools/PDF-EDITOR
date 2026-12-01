@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, ref } from 'vue'
 
+import CloseDocumentDialog from '@/components/CloseDocumentDialog.vue'
 import NewDocumentDialog from '@/components/NewDocumentDialog.vue'
 import { useI18n } from '@/i18n'
 import { displaySize, normalizeRotation, TEXT_LINE_HEIGHT } from '@/lib/geometry'
@@ -29,6 +30,25 @@ const PrivateToolbar = __PRIVATE__
   : null
 /** Dialog „Neues Dokument“ der öffentlichen Variante (privat: eigener Dialog in PrivateToolbar). */
 const showNewDocument = ref(false)
+/** Rückfrage vor „Schließen“ bei nicht exportierten Änderungen. */
+const showCloseConfirm = ref(false)
+
+/** „Schließen“: ohne offene Änderungen sofort, sonst erst nach Rückfrage. */
+function requestClose(): void {
+  if (store.busy) return
+  if (store.hasUnsavedChanges()) showCloseConfirm.value = true
+  else void store.reset()
+}
+
+function confirmClose(): void {
+  showCloseConfirm.value = false
+  void store.reset()
+}
+
+function exportBeforeClose(): void {
+  showCloseConfirm.value = false
+  emit('export')
+}
 const fileInput = ref<HTMLInputElement | null>(null)
 const imageInput = ref<HTMLInputElement | null>(null)
 const scanInput = ref<HTMLInputElement | null>(null)
@@ -437,10 +457,17 @@ function chooseTool(id: Tool): void {
         type="button"
         class="tb-btn"
         :disabled="store.busy"
-        @click="store.reset()"
+        data-testid="close-document"
+        @click="requestClose"
       >
         {{ t('common.close') }}
       </button>
+      <CloseDocumentDialog
+        v-if="showCloseConfirm"
+        @cancel="showCloseConfirm = false"
+        @confirm="confirmClose"
+        @export="exportBeforeClose"
+      />
       <button
         v-if="store.hasDocument"
         type="button"

@@ -164,7 +164,7 @@ describe('Textformat im Export', () => {
   })
 
   it('bettet eigene Schriften ein und fällt bei unbekannten auf Helvetica zurück', async () => {
-    const ttf = new Uint8Array(readFileSync(resolve('src/private/fonts/DejaVuSans.ttf')))
+    const ttf = new Uint8Array(readFileSync(resolve('src/lib/fonts/DejaVuSans.ttf')))
     const sources = new Map([['a', await makePdf([300])]])
     const text = { kind: 'text' as const, x: 10, y: 20, fontSize: 12, color: '#000000' }
     const requested: string[] = []

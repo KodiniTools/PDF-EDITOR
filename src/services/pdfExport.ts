@@ -246,7 +246,7 @@ async function drawAnnotation(
 export interface ExportOptions {
   /**
    * Bettet eine Unicode-Schrift ein, wenn ein Textfeld Zeichen außerhalb von
-   * WinAnsi enthält (nur privater Build). Ohne: Ersatz durch „?“.
+   * WinAnsi enthält (siehe lib/fonts/exportFont.ts). Ohne: Ersatz durch „?“.
    */
   unicodeFont?: (doc: PDFDocument, family: StandardFontFamily, style: FontStyle) => Promise<PDFFont>
   /**
