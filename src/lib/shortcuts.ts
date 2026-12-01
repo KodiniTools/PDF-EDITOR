@@ -74,6 +74,8 @@ export function coreShortcuts(): ShortcutGroup[] {
         { keys: keys('←', '↑', '→', '↓'), label: t('shortcuts.selection.nudge') },
         { keys: keys('Umschalt+Pfeil'), label: t('shortcuts.selection.nudgeBig') },
         { keys: keys('Strg+D'), label: t('shortcuts.selection.duplicate') },
+        { keys: keys('Strg+C'), label: t('shortcuts.selection.copy') },
+        { keys: keys('Strg+V'), label: t('shortcuts.selection.paste') },
         { keys: keys('Entf', '⌫'), label: t('shortcuts.selection.delete') },
         { keys: keys('Esc'), label: t('shortcuts.selection.deselect') },
       ],

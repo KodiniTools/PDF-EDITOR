@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, shallowRef } from 'vue'
 
 import { looksLikePdf, readFileBytes } from '@/lib/file'
 import { unicodeExportFont } from '@/lib/fonts/exportFont'
@@ -20,9 +20,11 @@ import { closeDocument, openDocument } from '@/services/pdfRenderer'
 import type {
   Annotation,
   AnnotationPatch,
+  DistributiveOmit,
   NewAnnotation,
   PageRef,
   SourceDocument,
+  TextAnnotation,
   Tool,
 } from '@/types/pdf'
 
@@ -72,6 +74,24 @@ export const useDocumentStore = defineStore('document', () => {
   /** Farbe neuer echter Schwärzungen (nur privater Build). */
   const redactColor = ref('#000000')
 
+  /**
+   * Zwischenablage für Annotationen und kopierte Textzeilen. Bleibt beim Seitenwechsel
+   * erhalten und gehört nicht zum Undo-Verlauf; `pastes` zählt Einfügungen auf der
+   * Herkunftsseite, damit Kopien dort versetzt und nicht deckungsgleich landen.
+   */
+  const clipboard = shallowRef<{
+    items: NewAnnotation[]
+    pageId: string
+    pastes: number
+  } | null>(null)
+  const clipboardCount = computed(() => clipboard.value?.items.length ?? 0)
+  /**
+   * Zum Kopieren markierte Textzeilen der aktuellen Seite (Werkzeug „Text bearbeiten“).
+   * Mit `lineMarkMode` markiert ein einfacher Klick, sonst Umschalt- oder Strg-Klick.
+   */
+  const markedLines = shallowRef<TextLine[]>([])
+  const lineMarkMode = ref(false)
+
   const hasDocument = computed(() => pages.value.length > 0)
   const selectedPage = computed(
     () => pages.value.find((p) => p.id === selectedPageId.value) ?? null,
@@ -106,6 +126,7 @@ export const useDocumentStore = defineStore('document', () => {
           ? state.selectedPageId
           : (state.pages[0]?.id ?? null)
       if (!selectedAnnotation.value) selectedAnnotationId.value = null
+      markedLines.value = []
     },
     refs: (state) => [...new Set(state.pages.map((p) => p.sourceId))],
     onChange: () => collectUnusedSources(),
@@ -243,6 +264,7 @@ export const useDocumentStore = defineStore('document', () => {
 
   function selectPage(pageId: string): void {
     if (findPage(pageId)) {
+      if (selectedPageId.value !== pageId) markedLines.value = []
       selectedPageId.value = pageId
       selectedAnnotationId.value = null
     }
@@ -256,6 +278,7 @@ export const useDocumentStore = defineStore('document', () => {
       const next = pages.value[index] ?? pages.value[index - 1] ?? null
       selectedPageId.value = next?.id ?? null
       selectedAnnotationId.value = null
+      markedLines.value = []
     }
     // Die Quelle bleibt geladen, solange der Undo-Verlauf auf sie verweist
     // (siehe collectUnusedSources).
@@ -278,6 +301,8 @@ export const useDocumentStore = defineStore('document', () => {
     const oldSize = displaySize(page.box, normalizeRotation(page.baseRotation + page.rotation))
     page.annotations = page.annotations.map((a) => rotateAnnotation(a, oldSize, direction))
     page.rotation = normalizeRotation(page.rotation + (direction === 'cw' ? 90 : -90))
+    // Die Zeilen werden für die neue Drehung neu erkannt; alte Koordinaten passen nicht mehr.
+    if (pageId === selectedPageId.value) markedLines.value = []
   }
 
   /** Verschiebt eine Seite von `from` nach `to` (Indizes in der aktuellen Liste). */
@@ -329,7 +354,6 @@ export const useDocumentStore = defineStore('document', () => {
       selectedAnnotationId.value = existing.id
       return existing.id
     }
-    const size = Math.max(4, Math.round(line.fontSize * 2) / 2)
     const pad = Math.max(0.5, line.fontSize * 0.12)
     const coverId = addAnnotation(pageId, {
       kind: 'cover',
@@ -342,18 +366,26 @@ export const useDocumentStore = defineStore('document', () => {
       height: line.height + 2 * pad,
     })
     if (!coverId) return null
-    return addAnnotation(pageId, {
+    return addAnnotation(pageId, { ...lineAsText(line), replacesKey: line.key, coverId })
+  }
+
+  /** Schriftgröße, mit der eine erkannte Zeile als Text nachgebaut wird. */
+  function lineFontSize(line: TextLine): number {
+    return Math.max(4, Math.round(line.fontSize * 2) / 2)
+  }
+
+  /** Erkannte Zeile als Textannotation an gleicher Stelle (Grundlinie auf der Originalgrundlinie). */
+  function lineAsText(line: TextLine): DistributiveOmit<TextAnnotation, 'id'> {
+    const size = lineFontSize(line)
+    return {
       kind: 'text',
       text: line.text,
       fontSize: size,
       color: '#000000',
       font: line.font,
-      // Grundlinie der Ersatzzeile auf die Originalgrundlinie legen.
       x: line.x,
       y: line.baseline - size * TEXT_BASELINE_RATIO,
-      replacesKey: line.key,
-      coverId,
-    })
+    }
   }
 
   function setZoom(value: number): void {
@@ -364,6 +396,76 @@ export const useDocumentStore = defineStore('document', () => {
   function setTool(next: Tool): void {
     tool.value = next
     if (next !== 'select') selectedAnnotationId.value = null
+    if (next !== 'edit-text') markedLines.value = []
+  }
+
+  // ---- Kopieren und Einfügen -------------------------------------------------
+  /** Markiert eine erkannte Textzeile zum Kopieren bzw. hebt die Markierung auf. */
+  function toggleLineMark(line: TextLine): void {
+    const rest = markedLines.value.filter((l) => l.key !== line.key)
+    markedLines.value = rest.length < markedLines.value.length ? rest : [...rest, line]
+  }
+
+  /**
+   * Kopiert die markierten Textzeilen, sonst die ausgewählte Annotation, in die
+   * Zwischenablage. Das Dokument bleibt unverändert. Liefert die Anzahl der Elemente.
+   * Eine Kopie ersetzt keine Originalzeile mehr (ohne replacesKey/coverId).
+   */
+  function copySelection(): number {
+    const page = selectedPage.value
+    if (!page) return 0
+    let items: NewAnnotation[] = []
+    if (markedLines.value.length > 0) {
+      items = markedLines.value.map(lineAsText)
+      markedLines.value = []
+    } else if (selectedAnnotation.value) {
+      const { id: _id, ...rest } = JSON.parse(
+        JSON.stringify(selectedAnnotation.value),
+      ) as Annotation
+      const copy = rest as NewAnnotation
+      if (copy.kind === 'text') {
+        delete copy.replacesKey
+        delete copy.coverId
+      }
+      // Eine kopierte echte Schwärzung bleibt eine Schwärzung; nur der Bezug zur Zeile entfällt.
+      items = [copy]
+    }
+    if (items.length > 0) clipboard.value = { items, pageId: page.id, pastes: 0 }
+    return items.length
+  }
+
+  /**
+   * Fügt die Zwischenablage auf der ausgewählten Seite ein (ein Undo-Schritt), an
+   * gleicher Stelle wie auf der Herkunftsseite; dort selbst je Einfügen 10 pt versetzt.
+   * Alles bleibt innerhalb der Seite. Wechselt zu „Verschieben“ und wählt das zuletzt
+   * eingefügte Element aus. Liefert die Anzahl der eingefügten Elemente.
+   */
+  function pasteClipboard(): number {
+    const page = selectedPage.value
+    const clip = clipboard.value
+    if (!page || !clip || clip.items.length === 0) return 0
+    const size = displaySize(page.box, normalizeRotation(page.baseRotation + page.rotation))
+    const samePage = clip.pageId === page.id
+    const shift = samePage ? 10 * (clip.pastes + 1) : 0
+    if (samePage) clipboard.value = { ...clip, pastes: clip.pastes + 1 }
+    const clamp = (v: number, extent: number, max: number): number =>
+      Math.max(0, Math.min(v, max - Math.min(extent, max)))
+    let last: string | null = null
+    history.record(() => {
+      for (const item of clip.items) {
+        const copy = JSON.parse(JSON.stringify(item)) as NewAnnotation
+        // Text hat keine feste Breite: mindestens eine Zeilenhöhe bleibt sichtbar.
+        const width = copy.kind === 'text' ? copy.fontSize : copy.width
+        const height = copy.kind === 'text' ? copy.fontSize : copy.height
+        copy.x = clamp(copy.x + shift, width, size.width)
+        copy.y = clamp(copy.y + shift, height, size.height)
+        last = addAnnotation(page.id, copy) ?? last
+      }
+    })
+    tool.value = 'select'
+    markedLines.value = []
+    selectedAnnotationId.value = last
+    return clip.items.length
   }
 
   /**
@@ -472,6 +574,8 @@ export const useDocumentStore = defineStore('document', () => {
     selectedPageId.value = null
     selectedAnnotationId.value = null
     markedPageIds.value = []
+    markedLines.value = []
+    clipboard.value = null
     error.value = null
     savedState = null
     await Promise.allSettled(ids.map((id) => closeDocument(id)))
@@ -509,6 +613,12 @@ export const useDocumentStore = defineStore('document', () => {
     addImage,
     removeSelectedAnnotation,
     duplicateSelectedAnnotation,
+    clipboardCount,
+    markedLines,
+    lineMarkMode,
+    toggleLineMark,
+    copySelection,
+    pasteClipboard,
     sourceBytesFor,
     undo,
     redo,

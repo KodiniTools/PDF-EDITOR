@@ -9,6 +9,7 @@ Rein clientseitiger PDF-Editor: Dateien verlassen den Browser nicht.
 - Seiten anzeigen (pdf.js), Miniaturen lazy gerendert
 - Seiten **drehen**, **löschen**, **umsortieren** (Drag & Drop oder ↑/↓)
 - **Vorhandenen Text bearbeiten**: Textzeile anklicken → wird abgedeckt und als editierbarer Text (gleiche Position/Größe, passende Standardschrift) neu gesetzt
+- **Kopieren und Einfügen**: ausgewähltes Element (Text, Bild, Signatur, Markierung, Abdeckung) oder erkannte Textzeilen kopieren (`Strg+C` bzw. „Kopieren“) und auf einer beliebigen Seite einfügen (`Strg+V` bzw. „Einfügen“). Zeilen markiert man im Werkzeug „Text bearbeiten“ mit „Zeilen markieren“ oder `Umschalt`+Klick; das Original bleibt unverändert. Eingefügt wird an gleicher Stelle wie auf der Herkunftsseite, dort selbst 10 pt versetzt. Kopierte Zeilen werden wie bei „Text bearbeiten“ mit Helvetica/Times/Courier neu gesetzt
 - **Abdecken** (Weiß/Schwarz/Farbe) – nur optisch, der Inhalt darunter bleibt in der PDF auslesbar (echtes Schwärzen: siehe private Variante)
 - Annotationen: **Text** (mehrzeilig, Größe/Farbe), **Markierung** (Rechteck, Farbe), **Signatur** (zeichnen oder PNG/JPEG hochladen), **Bild** (PNG, JPEG, WebP, GIF; Button „Bild“, wird zentriert eingefügt, große Fotos auf 2400 px verkleinert)
 - Annotationen verschieben, Markierung/Bild/Signatur skalieren; löschen per ✕ an der Auswahl, Button „Löschen“ in der Toolbar oder Entf
@@ -20,7 +21,7 @@ Tastatur: Alle Funktionen haben Kürzel; `?` oder `F1` (bzw. die Taste ⌨ in de
 
 - Datei: `Strg+O`/`O` öffnen, `F` Scan/Foto, `Strg+S` exportieren, `Strg+P`/`P` drucken
 - Werkzeuge: `V` Verschieben, `E` Text bearbeiten, `T` Text, `H` Markieren, `A` Abdecken, `S` Signatur (`Umschalt+S` neu), `B` Bild
-- Element: Pfeile verschieben (mit `Umschalt` 10 pt), `Strg+D` duplizieren, `Entf` löschen, `Esc` Auswahl aufheben
+- Element: Pfeile verschieben (mit `Umschalt` 10 pt), `Strg+D` duplizieren, `Strg+C`/`Strg+V` kopieren und auf der aktuellen Seite einfügen, `Entf` löschen, `Esc` Auswahl aufheben
 - Seiten: `↑/↓`, `Bild↑/↓`, `Pos1/Ende` wechseln, `Alt+↑/↓` verschieben, `Umschalt+L/R` drehen, `Umschalt+Entf` löschen, `M` markieren, `Strg+A` / `Strg+Umschalt+A` alle/keine
 - Ansicht: `Strg+Z`/`Strg+Y` Rückgängig/Wiederholen, `+`/`−`/`0` Zoom
 - Export-/Druckdialog: `1`/`2`/`3` alle/markierte/aktuelle Seite, `Enter` starten, `Esc` schließen
