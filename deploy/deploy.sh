@@ -120,6 +120,10 @@ main() {
     err "dist/index.html fehlt -- der Build hat nichts erzeugt."
     return 1
   fi
+  if ! grep -q '<html lang="en"' dist/index.en.html 2>/dev/null; then
+    err "dist/index.en.html fehlt oder ist nicht englisch (localizedIndexHtml in vite.config.ts)."
+    return 1
+  fi
   if ! grep -q "${BASE_PATH}assets/" dist/index.html; then
     err "dist/index.html verweist nicht auf ${BASE_PATH}assets/."
     err "In vite.config.ts fehlt 'base: \"${BASE_PATH}\"' -- so gebaut bliebe"

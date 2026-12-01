@@ -70,6 +70,10 @@ Das Script prüft Node-Version, Asset-Präfix und dass der pdf.js-Worker (`.mjs`
 
 Navigation, Footer und Chat-Assistent kommen in der öffentlichen Variante per SSI aus `/partials/` (wie bei den anderen Kodini-Tools): `dist/index.html` enthält nur `<!--#include virtual="/partials/nav.html" -->` bzw. `footer.html`, nginx setzt bei jedem Aufruf den aktuellen Stand ein. Dafür braucht der nginx-Block `ssi on;` (siehe `deploy/nginx-pdf-editor.conf`); `deploy.sh` meldet einen Fehler, wenn die Anweisungen unersetzt ausgeliefert werden. Änderungen an Navigation, Footer oder Assistent brauchen damit keinen neuen Build. Der Entwicklungsserver (`pnpm dev`) setzt die Partials weiterhin selbst ein (`partials/` im Repo), ebenso ein Build mit `KODINI_PARTIALS=bundle` (z. B. für `pnpm preview`). Die private Variante hat weder Navigation noch Footer.
 
+### Englische Fassung (`?lang=en`)
+
+Der öffentliche Build schreibt neben `index.html` (deutsch) eine `index.en.html` mit englischem Titel, englischer Beschreibung, `<html lang="en">` und Canonical `…/pdf-editor/?lang=en`; beide verweisen per hreflang aufeinander (`localizedIndexHtml` in `vite.config.ts`, Texte aus `meta.title`/`meta.description` der Sprachdateien). nginx liefert sie bei `?lang=en` aus (`map $arg_lang $pdf_editor_index` und `index`/`try_files` in `deploy/nginx-pdf-editor.conf`). Die App wertet `?lang=en|de` beim Start aus und speichert die Sprache in `localStorage.locale`, damit Navigation und Footer mitziehen. Die private Variante bleibt deutsch und bekommt keine `index.en.html`.
+
 ## Private Variante (kodinitools.com/pdf-editor-privat)
 
 Gleicher Quellcode, eigener Build-Modus `private`. Nur für die Eigennutzung, hinter Basic Auth, nicht indexiert.
