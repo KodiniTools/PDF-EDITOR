@@ -47,6 +47,38 @@ describe('i18n', () => {
     expect(document.title).toBe(de['meta.title'])
   })
 
+  describe('?lang= in der Adresse', () => {
+    afterEach(() => history.replaceState(null, '', '/'))
+
+    it('hat Vorrang vor der gespeicherten Sprache und wird gespeichert', async () => {
+      localStorage.setItem('locale', 'de')
+      history.replaceState(null, '', '/?lang=en')
+      const { locale, installI18n } = await load()
+      installI18n()
+      expect(locale.value).toBe('en')
+      expect(localStorage.getItem('locale')).toBe('en')
+      expect(document.documentElement.getAttribute('lang')).toBe('en')
+      expect(document.title).toBe(en['meta.title'])
+    })
+
+    it('?lang=de schaltet zurück auf Deutsch', async () => {
+      localStorage.setItem('locale', 'en')
+      history.replaceState(null, '', '/?lang=de')
+      const { locale, installI18n } = await load()
+      installI18n()
+      expect(locale.value).toBe('de')
+      expect(localStorage.getItem('locale')).toBe('de')
+    })
+
+    it('ignoriert unbekannte Werte', async () => {
+      history.replaceState(null, '', '/?lang=fr')
+      const { locale, installI18n } = await load()
+      installI18n()
+      expect(locale.value).toBe('de')
+      expect(localStorage.getItem('locale')).toBeNull()
+    })
+  })
+
   it('ignoriert unbekannte Sprachen', async () => {
     const { locale, installI18n } = await load()
     installI18n()

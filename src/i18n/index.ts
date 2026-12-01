@@ -2,6 +2,8 @@
  * Sprachumschaltung der öffentlichen Variante, synchron mit der globalen
  * KodiniTools-Navigation (wie bei den anderen Tools):
  * - gewählte Sprache steht in `localStorage.locale` (`de` | `en`, Standard `de`),
+ * - `?lang=en` bzw. `?lang=de` in der Adresse hat beim Start Vorrang und wird gespeichert
+ *   (nginx liefert zu `?lang=en` die englische index.en.html, die App muss dazu passen),
  * - die Navigation meldet einen Wechsel über das Fenster-Ereignis `locale-changed`.
  *
  * Die private Variante hat keine Navigation und bleibt deutsch.
@@ -31,7 +33,34 @@ function storedLocale(): Locale {
   }
 }
 
-const current = ref<Locale>(storedLocale())
+/** Sprache aus `?lang=` der Adresse, sonst `null`. */
+function urlLocale(): Locale | null {
+  if (__PRIVATE__ || typeof location === 'undefined') return null
+  try {
+    const value = new URLSearchParams(location.search).get('lang')?.toLowerCase()
+    return isLocale(value) ? value : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Startsprache: `?lang=` vor gespeicherter Sprache. Die Sprache aus der Adresse wird
+ * gespeichert, damit Navigation und Footer (lesen `localStorage.locale` erst bei
+ * DOMContentLoaded, also nach diesem Modul) dieselbe Sprache zeigen.
+ */
+function initialLocale(): Locale {
+  const fromUrl = urlLocale()
+  if (!fromUrl) return storedLocale()
+  try {
+    localStorage.setItem(STORAGE_KEY, fromUrl)
+  } catch {
+    /* Speichern optional */
+  }
+  return fromUrl
+}
+
+const current = ref<Locale>(initialLocale())
 
 /** Aktuelle Sprache (reaktiv, nur lesend). */
 export const locale = readonly(current)
@@ -75,6 +104,7 @@ function applyToDocument(): void {
   document.title = t('meta.title')
   document.querySelector('meta[name="description"]')?.setAttribute('content', t('meta.description'))
   document.getElementById('app')?.setAttribute('lang', current.value)
+  document.documentElement.setAttribute('lang', current.value)
 }
 
 function setLocale(value: unknown): void {
@@ -99,7 +129,7 @@ export function installI18n(): void {
   window.addEventListener('storage', (event) => {
     if (event.key === STORAGE_KEY) setLocale(storedLocale())
   })
-  current.value = storedLocale()
+  current.value = initialLocale()
   applyToDocument()
 }
 

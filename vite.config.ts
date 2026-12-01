@@ -6,6 +6,10 @@ import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import vueDevTools from 'vite-plugin-vue-devtools'
 
+import { de } from './src/i18n/locales/de.ts'
+import { en } from './src/i18n/locales/en.ts'
+import { localizeHtml } from './src/lib/localizedHtml.ts'
+
 /**
  * Zwei Varianten aus einem Quellbaum:
  * - Standard (`vite build`): öffentliche App unter /pdf-editor/, rein clientseitig.
@@ -207,6 +211,43 @@ function serverFonts(): Plugin {
   }
 }
 
+/**
+ * Öffentliche Variante: Sprachfassungen der index.html für Crawler ohne JavaScript.
+ * `index.html` bleibt deutsch und bekommt hreflang-Verweise; zusätzlich entsteht
+ * `index.en.html` (englischer Titel, Beschreibung, `<html lang="en">`, Canonical
+ * `?lang=en`), die nginx bei `?lang=en` ausliefert (deploy/nginx-pdf-editor.conf).
+ * Texte kommen aus den Sprachdateien der App (`meta.title`, `meta.description`).
+ */
+function localizedIndexHtml(): Plugin {
+  const canonical = 'https://kodinitools.com/pdf-editor/'
+  return {
+    name: 'kodini-localized-index-html',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_options, bundle) {
+      const index = bundle['index.html']
+      if (!index || index.type !== 'asset' || typeof index.source !== 'string') {
+        this.error('kodini-localized-index-html: index.html fehlt im Bundle')
+      }
+      const html = index.source
+      index.source = localizeHtml(
+        html,
+        { lang: 'de', title: de['meta.title'], description: de['meta.description'] },
+        canonical,
+      )
+      this.emitFile({
+        type: 'asset',
+        fileName: 'index.en.html',
+        source: localizeHtml(
+          html,
+          { lang: 'en', title: en['meta.title'], description: en['meta.description'] },
+          canonical,
+        ),
+      })
+    },
+  }
+}
+
 /** Private Seite: nicht indexieren, keine Canonical-URL der öffentlichen App. */
 function privateHtml(): Plugin {
   return {
@@ -246,7 +287,7 @@ export default defineConfig(({ mode, command }) => {
       globalNavigation(partials),
       globalFooter(partials),
       serverFonts(),
-      ...(isPrivate ? [privateHtml()] : [serverFavicon()]),
+      ...(isPrivate ? [privateHtml()] : [serverFavicon(), localizedIndexHtml()]),
     ],
     resolve: {
       alias: {
