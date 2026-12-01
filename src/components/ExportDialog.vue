@@ -109,8 +109,11 @@ function onShareResult(result: ShareResult, bytes: Uint8Array): void {
       emit('close')
       return
     case 'shared':
-    case 'cancelled':
     case 'downloaded':
+      if (scope.value === 'all') store.markSaved()
+      emit('close')
+      return
+    case 'cancelled':
       emit('close')
       return
     default: {
@@ -150,6 +153,8 @@ async function run(): Promise<void> {
   }
   if (props.mode === 'export') {
     downloadBytes(bytes, fileName.value)
+    // Vollständig exportiert: „Schließen“ fragt nicht mehr nach.
+    if (scope.value === 'all') store.markSaved()
     emit('close')
     return
   }

@@ -304,7 +304,7 @@ describe('Unicode-Schrift (Kroatisch, Bosnisch)', () => {
 
   it('Export: Textfeld mit č nutzt die Unicode-Schrift, sonst Standardschrift', async () => {
     const { exportPdf } = await import('@/services/pdfExport')
-    const { embedUnicodeFont } = await import('@/private/fonts/unicode')
+    const { embedUnicodeFont } = await import('@/lib/fonts/unicode')
     const src = await PDFDocument.create()
     src.addPage([200, 200])
     const sources = new Map([['s', await src.save()]])

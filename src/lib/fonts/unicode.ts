@@ -1,7 +1,7 @@
 /**
  * Unicode-Schriften für Text außerhalb von WinAnsi (z. B. Kroatisch/Bosnisch:
  * č, ć, đ). DejaVu-Teilmengen (Latein inkl. Latin Extended-A), lizenziert siehe
- * LICENSE.txt. Nur im privaten Build; das Modul wird bei Bedarf geladen.
+ * LICENSE.txt. Beide Builds; das Modul wird nur bei Bedarf geladen (siehe exportFont.ts).
  */
 import fontkit from '@pdf-lib/fontkit'
 import type { PDFDocument, PDFFont } from 'pdf-lib'

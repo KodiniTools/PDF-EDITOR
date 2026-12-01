@@ -253,6 +253,13 @@ export const en: Record<MessageKey, string> = {
   'editor.deleteHint': 'Delete (Del)',
   'editor.deleteSelection': 'Delete selection',
   'editor.resize': 'Resize',
+  'editor.textDetectFailed': 'The text could not be detected.',
+  'editor.noEditableText': 'No editable text was found on this page (e.g. a scanned document).',
+
+  'closeDoc.title': 'Close document?',
+  'closeDoc.text': 'Changes that have not been exported will be lost. Closing cannot be undone.',
+  'closeDoc.export': 'Export first',
+  'closeDoc.confirm': 'Close and discard',
 
   'shortcuts.title': 'Keyboard shortcuts',
   'shortcuts.macNote': 'On a Mac use ⌘ instead of Ctrl',

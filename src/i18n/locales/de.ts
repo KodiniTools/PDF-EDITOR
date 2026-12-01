@@ -184,7 +184,7 @@ export const de = {
   'export.current': 'Nur aktuelle Seite',
   'export.file': 'Datei: {name}',
   'export.printNote':
-    'Gedruckt wird mit allen Änderungen. Drucker, Papierformat und Ausrichtung wählst du danach im Druckdialog des Browsers.',
+    'Gedruckt wird mit allen Änderungen. Drucker, Papierformat und Ausrichtung wählen Sie danach im Druckdialog des Browsers.',
   'export.preparingPrint': 'Bereite Druck vor…',
   'export.exporting': 'Exportiere…',
   'export.exportOne': '{n} Seite exportieren',
@@ -194,11 +194,11 @@ export const de = {
   'export.titleShare': 'Teilen',
   'export.questionShare': 'Welche Seiten sollen geteilt werden?',
   'export.shareNote':
-    'Danach öffnet sich das Teilen-Menü deines Geräts (z. B. Mail, Messenger, AirDrop). Die PDF wird nicht hochgeladen.',
+    'Danach öffnet sich das Teilen-Menü Ihres Geräts (z. B. Mail, Messenger, AirDrop). Die PDF wird nicht hochgeladen.',
   'export.shareUnsupported':
-    'Dieser Browser kann Dateien nicht direkt teilen. Die PDF wird heruntergeladen, du kannst sie dann z. B. per E-Mail versenden.',
+    'Dieser Browser kann Dateien nicht direkt teilen. Die PDF wird heruntergeladen, Sie können sie dann z. B. per E-Mail versenden.',
   'export.shareReady':
-    'Die PDF ist fertig. Tippe auf „Jetzt teilen“, um das Teilen-Menü zu öffnen.',
+    'Die PDF ist fertig. Tippen Sie auf „Jetzt teilen“, um das Teilen-Menü zu öffnen.',
   'export.shareOne': '{n} Seite teilen',
   'export.shareMany': '{n} Seiten teilen',
   'export.shareNow': 'Jetzt teilen',
@@ -259,6 +259,15 @@ export const de = {
   'editor.deleteHint': 'Löschen (Entf)',
   'editor.deleteSelection': 'Auswahl löschen',
   'editor.resize': 'Größe ändern',
+  'editor.textDetectFailed': 'Text konnte nicht erkannt werden.',
+  'editor.noEditableText':
+    'Auf dieser Seite wurde kein bearbeitbarer Text gefunden (z. B. eingescanntes Dokument).',
+
+  'closeDoc.title': 'Dokument schließen?',
+  'closeDoc.text':
+    'Nicht exportierte Änderungen gehen verloren. Das Schließen lässt sich nicht rückgängig machen.',
+  'closeDoc.export': 'Erst exportieren',
+  'closeDoc.confirm': 'Schließen und verwerfen',
 
   'shortcuts.title': 'Tastenkürzel',
   'shortcuts.macNote': 'Auf dem Mac ⌘ statt Strg',

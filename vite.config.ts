@@ -21,11 +21,25 @@ const PRIVATE_MODE = 'private'
 const API_PORT = process.env.PDF_API_PORT ?? '3417'
 
 /**
- * Globale Navigation aus dem vorhandenen KodiniTools-Partial einbinden.
- * Mit `enabled = false` (private Variante) entfällt die Navigation vollständig:
- * der Platzhalter wird aus index.html entfernt und das virtuelle Modul ist leer.
+ * Wie Navigation und Footer in die Seite kommen:
+ * - `ssi`: öffentlicher Build. index.html enthält nur die SSI-Anweisungen
+ *   (`<!--#include virtual="/partials/….html" -->`), nginx setzt bei jedem Aufruf den
+ *   aktuellen Stand ein (wie bei den anderen Kodini-Tools, `ssi on;` in
+ *   deploy/nginx-pdf-editor.conf). Änderungen an Navigation, Footer oder Chat-Assistent
+ *   wirken damit ohne neuen Build.
+ * - `bundle`: Entwicklungsserver (kein SSI vorhanden) oder `KODINI_PARTIALS=bundle`:
+ *   das Partial wird beim Bauen eingesetzt, seine Skripte laufen als gebündeltes Modul.
+ * - `off`: private Variante, weder Navigation noch Footer.
  */
-function globalNavigation(enabled: boolean): Plugin {
+type PartialMode = 'ssi' | 'bundle' | 'off'
+
+/**
+ * Globale Navigation aus dem vorhandenen KodiniTools-Partial einbinden (siehe PartialMode).
+ * Mit `off` (private Variante) entfällt die Navigation vollständig:
+ * der Platzhalter wird aus index.html entfernt und das virtuelle Modul ist leer.
+ * Mit `ssi` ist das Modul ebenfalls leer, die Skripte des Partials laufen dann inline.
+ */
+function globalNavigation(mode: PartialMode): Plugin {
   const deployedPartial = '/var/www/kodinitools.com/partials/nav.html'
   const partial =
     process.env.KODINI_NAV_PARTIAL ??
@@ -38,8 +52,11 @@ function globalNavigation(enabled: boolean): Plugin {
   return {
     name: 'kodini-global-navigation',
     transformIndexHtml(html) {
-      if (!enabled) {
+      if (mode === 'off') {
         return html.replace(/[ \t]*<div id="global-nav-slot"><!--INJECT:nav--><\/div>\r?\n?/, '')
+      }
+      if (mode === 'ssi') {
+        return html.replace('<!--INJECT:nav-->', '<!--#include virtual="/partials/nav.html" -->')
       }
       const markup = readFileSync(partial, 'utf8').replace(script, '')
       return html.replace('<!--INJECT:nav-->', () => markup)
@@ -49,7 +66,7 @@ function globalNavigation(enabled: boolean): Plugin {
     },
     load(id) {
       if (id !== moduleId) return
-      if (!enabled) return ''
+      if (mode !== 'bundle') return ''
       this.addWatchFile(partial)
       return Array.from(readFileSync(partial, 'utf8').matchAll(script), (match) => match[1]).join(
         '\n',
@@ -59,15 +76,17 @@ function globalNavigation(enabled: boolean): Plugin {
 }
 
 /**
- * Globalen Footer aus dem KodiniTools-Partial einbinden (nur öffentliche Variante).
- * Quelle: `KODINI_FOOTER_PARTIAL`, sonst das Server-Partial, sonst `partials/footer.html`.
+ * Globalen Footer aus dem KodiniTools-Partial einbinden (nur öffentliche Variante,
+ * siehe PartialMode). Mit `ssi` liefert nginx den Footer samt Chat-Assistent aus.
+ * Quelle für `bundle`: `KODINI_FOOTER_PARTIAL`, sonst das Server-Partial, sonst
+ * `partials/footer.html`.
  *
- * Skripte des Partials laufen wie bei der Navigation als gebündeltes Modul und nicht
- * inline. `document.write` funktioniert dort nicht (es würde die geladene Seite
- * ersetzen), deshalb wird die Jahreszahl über einen Platzhalter gesetzt.
- * Mit `enabled = false` (private Variante) entfällt der Footer vollständig.
+ * Mit `bundle` laufen die Skripte des Partials wie bei der Navigation als gebündeltes
+ * Modul und nicht inline. `document.write` funktioniert dort nicht (es würde die geladene
+ * Seite ersetzen), deshalb wird die Jahreszahl über einen Platzhalter gesetzt.
+ * Mit `off` (private Variante) entfällt der Footer vollständig.
  */
-function globalFooter(enabled: boolean): Plugin {
+function globalFooter(mode: PartialMode): Plugin {
   const deployedPartial = '/var/www/kodinitools.com/partials/footer.html'
   const partial =
     process.env.KODINI_FOOTER_PARTIAL ??
@@ -85,10 +104,16 @@ function globalFooter(enabled: boolean): Plugin {
   return {
     name: 'kodini-global-footer',
     transformIndexHtml(html) {
-      if (!enabled) {
+      if (mode === 'off') {
         return html.replace(
           /[ \t]*<div id="global-footer-slot"><!--INJECT:footer--><\/div>\r?\n?/,
           '',
+        )
+      }
+      if (mode === 'ssi') {
+        return html.replace(
+          '<!--INJECT:footer-->',
+          '<!--#include virtual="/partials/footer.html" -->',
         )
       }
       const markup = readFileSync(partial, 'utf8')
@@ -101,7 +126,7 @@ function globalFooter(enabled: boolean): Plugin {
     },
     load(id) {
       if (id !== moduleId) return
-      if (!enabled) return ''
+      if (mode !== 'bundle') return ''
       this.addWatchFile(partial)
       const scripts = Array.from(
         readFileSync(partial, 'utf8').replace(yearScript, '').matchAll(script),
@@ -199,8 +224,13 @@ function privateHtml(): Plugin {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const isPrivate = mode === PRIVATE_MODE
+  const partials: PartialMode = isPrivate
+    ? 'off'
+    : command === 'build' && process.env.KODINI_PARTIALS !== 'bundle'
+      ? 'ssi'
+      : 'bundle'
   // Muss zu BASE_PATH in deploy/deploy.sh bzw. deploy/deploy-privat.sh passen.
   const base = isPrivate ? '/pdf-editor-privat/' : '/pdf-editor/'
 
@@ -213,8 +243,8 @@ export default defineConfig(({ mode }) => {
       vue(),
       tailwindcss(),
       vueDevTools(),
-      globalNavigation(!isPrivate),
-      globalFooter(!isPrivate),
+      globalNavigation(partials),
+      globalFooter(partials),
       serverFonts(),
       ...(isPrivate ? [privateHtml()] : [serverFavicon()]),
     ],

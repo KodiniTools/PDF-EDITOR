@@ -411,4 +411,46 @@ describe('AppToolbar', () => {
     await btn.trigger('click')
     expect(wrapper.emitted('share')).toHaveLength(1)
   })
+
+  it('schließt ohne Änderungen sofort, mit Änderungen erst nach Rückfrage', async () => {
+    const store = useDocumentStore()
+    const page = {
+      id: 'p',
+      sourceId: 's',
+      sourceIndex: 0,
+      box: { x: 0, y: 0, width: 100, height: 100 },
+      baseRotation: 0 as const,
+      rotation: 0 as const,
+      annotations: [],
+    }
+    store.pages.push(page)
+    store.markSaved()
+    const wrapper = mount(AppToolbar, { attachTo: document.body })
+    await wrapper.get('[data-testid="close-document"]').trigger('click')
+    await vi.waitFor(() => expect(store.pages).toHaveLength(0))
+    expect(wrapper.find('[data-testid="close-document-dialog"]').exists()).toBe(false)
+
+    // Geänderter Stand: Rückfrage, Abbrechen behält das Dokument.
+    store.pages.push({ ...page, annotations: [] })
+    store.markSaved()
+    store.rotatePage('p', 'cw')
+    await wrapper.vm.$nextTick()
+    await wrapper.get('[data-testid="close-document"]').trigger('click')
+    expect(wrapper.find('[data-testid="close-document-dialog"]').exists()).toBe(true)
+    await wrapper.get('[data-testid="close-doc-cancel"]').trigger('click')
+    expect(store.pages).toHaveLength(1)
+    expect(wrapper.find('[data-testid="close-document-dialog"]').exists()).toBe(false)
+
+    // „Erst exportieren“ öffnet den Export statt zu schließen.
+    await wrapper.get('[data-testid="close-document"]').trigger('click')
+    await wrapper.get('[data-testid="close-doc-export"]').trigger('click')
+    expect(wrapper.emitted('export')).toHaveLength(1)
+    expect(store.pages).toHaveLength(1)
+
+    // „Schließen und verwerfen“ verwirft.
+    await wrapper.get('[data-testid="close-document"]').trigger('click')
+    await wrapper.get('[data-testid="close-doc-confirm"]').trigger('click')
+    await vi.waitFor(() => expect(store.pages).toHaveLength(0))
+    wrapper.unmount()
+  })
 })

@@ -11,6 +11,7 @@
  *     einzeichnen – die Schwärzungsflächen selbst als deckende Rechtecke in ihrer Farbe
  *     (Standard schwarz; weiß bei ersetzten Textzeilen aus „Text bearbeiten“).
  */
+import { unicodeExportFont } from '@/lib/fonts/exportFont'
 import { normalizeRotation } from '@/lib/geometry'
 import { exportPdf, type ExportOptions } from '@/services/pdfExport'
 import type { Annotation, CoverAnnotation, PageRef } from '@/types/pdf'
@@ -38,13 +39,7 @@ export interface PrivateExportOptions {
  * Textfelder mit č, ć, đ usw. erhalten eine eingebettete Unicode-Schrift.
  * Fett gibt es dort nur für die serifenlose Schrift, kursiv nicht.
  */
-const EXPORT_OPTIONS: ExportOptions = {
-  unicodeFont: async (doc, family, style) =>
-    (await import('../fonts/unicode')).embedUnicodeFont(
-      doc,
-      family === 'sans' && style.bold ? 'sans-bold' : family,
-    ),
-}
+const EXPORT_OPTIONS: ExportOptions = { unicodeFont: unicodeExportFont }
 
 export async function exportWithRedactions(
   sources: ReadonlyMap<string, Uint8Array>,

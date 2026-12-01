@@ -1,7 +1,7 @@
 /**
  * Zeichen, die der private Export nicht darstellen kann: weder in den
  * PDF-Standardschriften (WinAnsiEncoding) noch in der eingebetteten
- * Unicode-Schrift (fonts/unicode.ts, Latein inkl. Latin Extended-A, z. B. č, ć, đ).
+ * Unicode-Schrift (src/lib/fonts/unicode.ts, Latein inkl. Latin Extended-A, z. B. č, ć, đ).
  * Der Export ersetzt sie durch „?“ – hier für eine Vorab-Warnung.
  */
 const EXTRA = new Set('€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ')
