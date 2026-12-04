@@ -12,9 +12,9 @@ import { useDocumentStore } from '@/stores/document'
 import type { PageRef } from '@/types/pdf'
 
 import { requestFormSuggestions, type FieldKind, type FieldPayload } from '../forms/api'
-import { pdfRectToDisplay, type DisplayRect } from '../forms/geometry'
+import { fallbackText, pdfRectToDisplay, type DisplayRect } from '../forms/geometry'
 import { nearbyLabel, rightLabel } from '../forms/labels'
-import type { FieldValues } from '../forms/fill'
+import type { FieldFallback, FieldValues } from '../forms/fill'
 import { loadProfile, saveProfile } from '../forms/profile'
 import { SuggestApiError, type PagePayload } from '../suggestions/api'
 
@@ -344,6 +344,65 @@ export const useFormStore = defineStore('forms', () => {
     })
   }
 
+  /**
+   * Ersatzdarstellung der geänderten Felder je Seite (Index wie `valuesForExport`):
+   * Text an jedem Widget, Checkbox/Radio als „X“ im passenden Widget.
+   */
+  function fallbackForExport(pages: readonly PageRef[]): FieldFallback[][] {
+    if (changedCount.value === 0) return []
+    return pages.map((page) =>
+      widgetsOnPage(page).flatMap(({ field, rect, onValue }): FieldFallback[] => {
+        if (!(field.key in values.value)) return []
+        const value = valueOf(field)
+        let text: string
+        switch (field.kind) {
+          case 'checkbox':
+            text = value === true ? 'X' : ''
+            break
+          case 'radio':
+            text = value === onValue ? 'X' : ''
+            break
+          case 'text':
+          case 'choice':
+            text = field.kind === 'choice' ? optionLabel(field, String(value)) : String(value)
+            break
+          default: {
+            const never: never = field.kind
+            throw new Error(`Unbekannter Feldtyp: ${String(never)}`)
+          }
+        }
+        return [{ name: field.name, text, rect, multiline: field.multiline }]
+      }),
+    )
+  }
+
+  /**
+   * „Als Text übernehmen“: alle geänderten Werte werden zu normalen Textelementen an
+   * der Feldposition (verschiebbar, formatierbar, z. B. Buchstabenabstand) und die
+   * Formularwerte zurückgesetzt, damit nichts doppelt im Export landet.
+   * Die Texte entstehen in einem Undo-Schritt.
+   * @returns Anzahl der erzeugten Textelemente
+   */
+  function convertToText(): number {
+    const plan = fallbackForExport(doc.pages)
+    const group = `form-to-text:${Date.now()}`
+    let created = 0
+    doc.pages.forEach((page, i) => {
+      for (const item of plan[i] ?? []) {
+        if (item.text === '') continue
+        const { id: _id, ...text } = fallbackText(item, created)
+        const id = doc.addAnnotation(page.id, text, group)
+        if (id) created++
+      }
+    })
+    doc.closeHistoryGroup()
+    if (created > 0) {
+      values.value = {}
+      suggestions.value = {}
+    }
+    return created
+  }
+
   function clear(): void {
     cancel()
     fields.value = []
@@ -390,6 +449,8 @@ export const useFormStore = defineStore('forms', () => {
     dismissSuggestion,
     resetValues,
     valuesForExport,
+    fallbackForExport,
+    convertToText,
     clear,
   }
 })

@@ -181,8 +181,39 @@ describe('useFormStore', () => {
       ['anrede', '1'],
     ])
     expect(out[1]!.size).toBe(0)
+    const fallback = forms.fallbackForExport(doc.pages)
+    expect(fallback[0]!.map((f) => [f.name, f.text])).toEqual([
+      ['person.name', 'Max'],
+      ['ok', 'X'],
+      ['anrede', ''],
+      ['anrede', 'X'],
+    ])
+    expect(fallback[1]).toEqual([])
     forms.resetValues()
     expect(forms.valuesForExport(doc.pages)).toEqual([])
+    expect(forms.fallbackForExport(doc.pages)).toEqual([])
+  })
+
+  it('„Als Text übernehmen“: geänderte Werte werden Textelemente, Werte zurückgesetzt', async () => {
+    const { doc, forms } = setup()
+    await forms.detect()
+    const [name, ok] = forms.fields
+    forms.setValue(name!, 'Ramic Dinko')
+    forms.setValue(ok!, true)
+    expect(forms.convertToText()).toBe(2)
+    expect(forms.changedCount).toBe(0)
+    const texts = doc.pages[0]!.annotations
+    expect(texts.map((a) => (a.kind === 'text' ? a.text : a.kind))).toEqual(['Ramic Dinko', 'X'])
+    // Feld „person.name“: PDF 100/690–300/710 → angezeigt x 100, y 90–110
+    expect(texts[0]).toMatchObject({ kind: 'text', x: 102 })
+    expect(texts[0]!.y).toBeGreaterThan(90)
+    expect(texts[0]!.y).toBeLessThan(110)
+    expect(forms.valuesForExport(doc.pages)).toEqual([])
+    // Ein Undo-Schritt für alle Texte.
+    doc.undo()
+    expect(doc.pages[0]!.annotations).toHaveLength(0)
+    // Nichts geändert → nichts zu übernehmen.
+    expect(forms.convertToText()).toBe(0)
   })
 
   it('holt Vorschläge mit Feldbeschreibung und Formulartext und übernimmt sie', async () => {
