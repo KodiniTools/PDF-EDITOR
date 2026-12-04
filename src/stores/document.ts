@@ -42,6 +42,18 @@ export interface AddFilesResult {
   errors: string[]
 }
 
+/** Quelle samt Originalbytes, z. B. zum Speichern als Projekt (privater Build). */
+export interface SourceSnapshot extends SourceDocument {
+  bytes: Uint8Array
+}
+
+/** Bearbeitbarer Stand des Dokuments: verwendete Quellen + Seiten mit Elementen. */
+export interface DocumentSnapshot {
+  sources: SourceSnapshot[]
+  pages: PageRef[]
+  selectedPageId: string | null
+}
+
 function messageOf(err: unknown): string {
   if (err instanceof PdfEditorError) return err.message
   if (err instanceof Error && err.name === 'ImageError') return err.message
@@ -565,6 +577,59 @@ export const useDocumentStore = defineStore('document', () => {
       history.record(() => replaceTextLine(pageId, line), group),
   }
 
+  /**
+   * Aktueller Stand zum Speichern: nur Quellen, auf die eine Seite verweist
+   * (nicht der Undo-Verlauf), Seiten als tiefe Kopie.
+   */
+  function documentSnapshot(): DocumentSnapshot {
+    const used = new Set(pages.value.map((p) => p.sourceId))
+    const list: SourceSnapshot[] = []
+    for (const s of sources.value) {
+      if (!used.has(s.id)) continue
+      const bytes = sourceBytes.get(s.id)
+      if (!bytes) throw new PdfEditorError(t('error.unknown'))
+      list.push({ id: s.id, name: s.name, pageCount: s.pageCount, bytes })
+    }
+    return {
+      sources: list,
+      pages: JSON.parse(JSON.stringify(pages.value)) as PageRef[],
+      selectedPageId: selectedPageId.value,
+    }
+  }
+
+  /**
+   * Ersetzt das geöffnete Dokument durch einen gespeicherten Stand (IDs bleiben
+   * erhalten). Seiten mit unbekannter Quelle oder Seitennummer entfallen. Ohne
+   * Undo-Verlauf; der Stand gilt danach als gesichert. Bei Fehlern ist der Editor leer.
+   */
+  async function restoreDocument(snapshot: DocumentSnapshot): Promise<void> {
+    await reset()
+    busy.value = true
+    try {
+      const counts = new Map<string, number>()
+      for (const s of snapshot.sources) {
+        const infos = await openDocument(s.id, s.bytes)
+        sourceBytes.set(s.id, s.bytes)
+        sources.value.push({ id: s.id, name: s.name, pageCount: infos.length })
+        counts.set(s.id, infos.length)
+      }
+      const valid = snapshot.pages.filter(
+        (p) => p.sourceIndex >= 0 && p.sourceIndex < (counts.get(p.sourceId) ?? 0),
+      )
+      if (valid.length === 0) throw new PdfEditorError(t('error.noPages'))
+      pages.value = JSON.parse(JSON.stringify(valid)) as PageRef[]
+      selectedPageId.value = valid.some((p) => p.id === snapshot.selectedPageId)
+        ? snapshot.selectedPageId
+        : (valid[0]?.id ?? null)
+      markSaved()
+    } catch (err) {
+      await reset()
+      throw err
+    } finally {
+      busy.value = false
+    }
+  }
+
   async function reset(): Promise<void> {
     const ids = [...sourceBytes.keys()]
     sourceBytes.clear()
@@ -630,6 +695,8 @@ export const useDocumentStore = defineStore('document', () => {
     setZoom,
     setTool,
     exportDocument,
+    documentSnapshot,
+    restoreDocument,
     reset,
   }
 })

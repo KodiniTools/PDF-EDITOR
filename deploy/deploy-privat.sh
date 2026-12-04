@@ -144,6 +144,10 @@ main() {
       warn "In $NGINX_SITE steht kein 'proxy_pass http://127.0.0.1:$port/api/'."
       warn "Ist der Block aus deploy/nginx-pdf-editor-privat.conf eingefuegt und der Port gleich?"
     fi
+    if ! grep -q "proxy_pass http://127.0.0.1:$port/api/projects" "$NGINX_SITE"; then
+      warn "In $NGINX_SITE fehlt der Block fuer /pdf-editor-privat/api/projects (Projekte speichern)."
+      warn "Ohne ihn scheitert das Speichern groesserer Projekte (1 MB-Grenze). Siehe deploy/nginx-pdf-editor-privat.conf."
+    fi
   fi
 
   if [[ ! -d "$repo_dir/.git" ]]; then

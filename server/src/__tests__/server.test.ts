@@ -709,6 +709,7 @@ describe('HTTP', () => {
       models: ['claude-opus-5-5', 'claude-haiku-5-5'],
       costs: false,
       costSource: null,
+      projects: false,
     })
   })
 

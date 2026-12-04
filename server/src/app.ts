@@ -3,6 +3,7 @@
  * /pdf-editor-privat/api/* → http://127.0.0.1:<PORT>/api/* weiter und übernimmt
  * TLS und Zugriffsschutz (Basic Auth). Der Server lauscht nur auf localhost.
  */
+import { createReadStream } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 import Anthropic from '@anthropic-ai/sdk'
@@ -19,6 +20,7 @@ import type { Config } from './config.ts'
 import { CostRequestError, type CostService } from './costs.ts'
 import { suggestFormValues } from './forms.ts'
 import { generateDocument } from './generate.ts'
+import { decodeProjectUpload, ProjectError, type ProjectStore } from './projects.ts'
 import { detectImages } from './images.ts'
 import { recognizePage } from './ocr.ts'
 import { rewriteText } from './rewrite.ts'
@@ -39,7 +41,8 @@ export interface AppDeps {
   config: Pick<
     Config,
     'model' | 'models' | 'effort' | 'maxBodyBytes' | 'maxChars' | 'maxAskChars' | 'timeoutMs'
-  >
+  > &
+    Partial<Pick<Config, 'projectsMaxBytes'>>
   stream: StreamFn
   log?: (line: string) => void
   /** Gleichzeitige Analysen (Schutz vor versehentlichem Mehrfachklick/Kosten). */
@@ -48,6 +51,8 @@ export interface AppDeps {
   costs?: CostService & { source?: () => 'anthropic' | 'local' }
   /** Eigene Kostenzählung: erhält Modell/Tokens jeder abgerechneten Anfrage. */
   usage?: { record(meta: UsageMeta): void }
+  /** Projektspeicher (Speichern/Öffnen); fehlt = aus. */
+  projects?: ProjectStore
 }
 
 class HttpError extends Error {
@@ -94,11 +99,43 @@ async function readJson(req: IncomingMessage, limit: number): Promise<unknown> {
   }
 }
 
+/**
+ * Liest einen Binär-Body (Projekt speichern). Verlangt Content-Length, damit der
+ * Puffer einmal passend angelegt wird (keine Kopie großer PDFs im Speicher).
+ */
+async function readBinary(req: IncomingMessage, limit: number): Promise<Buffer> {
+  const type = req.headers['content-type'] ?? ''
+  if (!type.toLowerCase().startsWith('application/octet-stream')) {
+    throw new HttpError(415, 'Content-Type muss application/octet-stream sein.')
+  }
+  const declared = Number(req.headers['content-length'])
+  if (!Number.isSafeInteger(declared) || declared <= 0) {
+    throw new HttpError(411, 'Content-Length fehlt.')
+  }
+  if (declared > limit) {
+    throw new HttpError(
+      413,
+      `Das Projekt ist zu groß (höchstens ${Math.floor(limit / 1_000_000)} MB).`,
+    )
+  }
+  const buf = Buffer.allocUnsafe(declared)
+  let size = 0
+  for await (const chunk of req) {
+    const part = chunk as Buffer
+    if (size + part.length > declared) throw new HttpError(400, 'Anfrage länger als angegeben.')
+    part.copy(buf, size)
+    size += part.length
+  }
+  if (size !== declared) throw new HttpError(400, 'Anfrage unvollständig übertragen.')
+  return buf
+}
+
 /** Übersetzt Fehler in Status + nutzerfreundliche Meldung (ohne interne Details). */
 export function toHttpError(err: unknown, timedOut: boolean): HttpError {
   if (err instanceof HttpError) return err
   if (err instanceof ValidationError) return new HttpError(err.status, err.message)
   if (err instanceof SuggestError) return new HttpError(err.status, err.message)
+  if (err instanceof ProjectError) return new HttpError(err.status, err.message)
   if (timedOut)
     return new HttpError(
       504,
@@ -247,6 +284,121 @@ export function createHandler(deps: AppDeps) {
     }
   }
 
+  /** Standard: 150 MB (PROJECTS_MAX_BYTES), passend zu client_max_body_size in nginx. */
+  const projectsMaxBytes = deps.config.projectsMaxBytes ?? 150_000_000
+  let savingProject = false
+
+  /**
+   * Projekte (Speichern/Öffnen):
+   *   GET    /api/projects                     Liste
+   *   POST   /api/projects                     neu speichern (Binärformat, siehe projects.ts)
+   *   GET    /api/projects/<id>                Zustand + Metadaten
+   *   PUT    /api/projects/<id>                überschreiben
+   *   DELETE /api/projects/<id>                löschen
+   *   GET    /api/projects/<id>/sources/<n>    Original-PDF n
+   * Logs enthalten nur IDs und Größen, keine Namen oder Inhalte.
+   */
+  async function projectsEndpoint(
+    req: IncomingMessage,
+    res: ServerResponse,
+    parts: string[],
+  ): Promise<void> {
+    const store = deps.projects
+    if (!store) {
+      send(res, 503, { error: 'Projektspeicher ist auf dem Server nicht eingerichtet.' })
+      return
+    }
+    const method = req.method ?? 'GET'
+    const [id, sub, index, ...rest] = parts
+    const started = Date.now()
+    try {
+      if (id === undefined) {
+        if (method === 'GET') {
+          send(res, 200, { projects: await store.list() })
+          return
+        }
+        if (method === 'POST') {
+          await saveProject(null)
+          return
+        }
+      } else if (sub === undefined) {
+        if (method === 'GET') {
+          send(res, 200, await store.get(id))
+          return
+        }
+        if (method === 'PUT') {
+          await saveProject(id)
+          return
+        }
+        if (method === 'DELETE') {
+          await store.remove(id)
+          log(`projects delete ok id=${id}`)
+          send(res, 200, { ok: true })
+          return
+        }
+      } else if (sub === 'sources' && index !== undefined && rest.length === 0) {
+        if (!/^\d{1,3}$/.test(index)) throw new ProjectError('Quelle nicht gefunden.', 404)
+        if (method === 'GET') {
+          const file = await store.source(id, Number(index))
+          await streamPdf(res, file)
+          return
+        }
+      } else {
+        throw new ProjectError('Nicht gefunden.', 404)
+      }
+      send(res, 405, { error: 'Methode nicht erlaubt.' })
+    } catch (err) {
+      const httpErr = toHttpError(err, false)
+      log(
+        `projects fehler ${method} status=${httpErr.status} ms=${Date.now() - started} ${err instanceof Error ? `${err.name}: ${err.message}` : String(err)}`,
+      )
+      send(res, httpErr.status, { error: httpErr.message })
+    }
+
+    async function saveProject(target: string | null): Promise<void> {
+      if (savingProject) {
+        send(res, 429, { error: 'Es wird bereits ein Projekt gespeichert. Bitte kurz warten.' })
+        return
+      }
+      savingProject = true
+      try {
+        const upload = decodeProjectUpload(await readBinary(req, projectsMaxBytes))
+        const meta = await store!.save(target, upload)
+        log(
+          `projects save ok id=${meta.id} ${target ? 'update' : 'new'} sources=${meta.sources.length} pages=${meta.pageCount} bytes=${meta.bytes} ms=${Date.now() - started}`,
+        )
+        send(res, target ? 200 : 201, meta)
+      } finally {
+        savingProject = false
+      }
+    }
+  }
+
+  function streamPdf(res: ServerResponse, file: { path: string; size: number }): Promise<void> {
+    return new Promise((resolve) => {
+      const stream = createReadStream(file.path)
+      stream.once('open', () => {
+        res.writeHead(200, {
+          'Content-Type': 'application/pdf',
+          'Content-Length': file.size,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        })
+        stream.pipe(res)
+      })
+      stream.once('error', (err) => {
+        log(`projects stream fehler ${err.message}`)
+        if (res.headersSent) res.destroy()
+        else send(res, 500, { error: 'Die PDF-Datei des Projekts ist nicht lesbar.' })
+        resolve()
+      })
+      res.once('close', () => {
+        stream.destroy()
+        resolve()
+      })
+    })
+  }
+
   const routes: Record<string, (req: IncomingMessage, res: ServerResponse) => Promise<void>> = {
     '/api/redaction-suggestions': (req, res) =>
       aiEndpoint('suggest', req, res, async (body, { stream, opts }) => {
@@ -327,11 +479,17 @@ export function createHandler(deps: AppDeps) {
           models: deps.config.models,
           costs: !!deps.costs,
           costSource: deps.costs?.source?.() ?? null,
+          projects: deps.projects ? await deps.projects.available() : false,
         })
         return
       }
       if (url.pathname === '/api/costs') {
         await costsEndpoint(req, res, url)
+        return
+      }
+      if (url.pathname === '/api/projects' || url.pathname.startsWith('/api/projects/')) {
+        const parts = url.pathname.slice('/api/projects'.length).split('/').filter(Boolean)
+        await projectsEndpoint(req, res, parts)
         return
       }
       const route = Object.hasOwn(routes, url.pathname) ? routes[url.pathname] : undefined

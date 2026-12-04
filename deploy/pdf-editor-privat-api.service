@@ -26,7 +26,6 @@ RestartPreventExitStatus=78
 DynamicUser=yes
 NoNewPrivileges=yes
 ProtectSystem=strict
-ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
 ProtectKernelTunables=yes
@@ -47,7 +46,18 @@ UMask=0077
 # Neustarts und Deploys. systemd setzt STATE_DIRECTORY für den Dienst.
 StateDirectory=pdf-editor-privat-api
 StateDirectoryMode=0700
-MemoryMax=512M
+# Gespeicherte Projekte (Speichern/Öffnen): /root/pdf-editor-projekte – außerhalb aller
+# Ordner, die deploy-privat.sh anfasst. /root ist für den Dienst sonst unsichtbar
+# (ProtectHome); mit "tmpfs" bleibt es leer, nur dieser eine Ordner wird hineingebunden.
+# ExecStartPre läuft als root ("+"): legt den Ordner an, falls er fehlt, und übergibt
+# ihn dem (dynamischen) Dienstbenutzer – dessen UID ist die des StateDirectory.
+# "-": Schlägt das fehl, startet der Dienst trotzdem; nur das Speichern meldet dann einen Fehler.
+Environment=PROJECTS_DIR=/root/pdf-editor-projekte
+ProtectHome=tmpfs
+BindPaths=-/root/pdf-editor-projekte
+ExecStartPre=-+/bin/sh -c 'install -d -m 0700 /root/pdf-editor-projekte && chown -R --reference=/var/lib/pdf-editor-privat-api /root/pdf-editor-projekte'
+# Projekte werden im Speicher zusammengesetzt (bis PROJECTS_MAX_BYTES, Standard 150 MB).
+MemoryMax=768M
 
 [Install]
 WantedBy=multi-user.target
