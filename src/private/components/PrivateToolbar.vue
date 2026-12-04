@@ -11,14 +11,18 @@ import { useDocumentStore } from '@/stores/document'
 import { formatUsd, MODEL_INFO, modelLabel } from '../models'
 import { useCostStore } from '../stores/costs'
 import { useModelStore } from '../stores/model'
+import { useProjectStore } from '../stores/projects'
 import CostDialog from './CostDialog.vue'
 import NewDocumentDialog from './NewDocumentDialog.vue'
+import ProjectsDialog from './ProjectsDialog.vue'
 
 const doc = useDocumentStore()
 const models = useModelStore()
 const costs = useCostStore()
 const showNew = ref(false)
 const showCosts = ref(false)
+const showProjects = ref(false)
+const projects = useProjectStore()
 
 /** N: Neues Dokument, K: Kosten (nicht in Eingabefeldern oder offenen Dialogen). */
 function onShortcut(e: KeyboardEvent): void {
@@ -97,6 +101,19 @@ const usageTitle = computed(() => {
     >
       {{ doc.hasDocument ? 'Neue Seite' : 'Neues Dokument' }}
     </button>
+    <button
+      type="button"
+      class="max-w-[16rem] truncate rounded-md border pdf-control-border pdf-control-surface px-3 py-1.5 pdf-control-hover"
+      data-testid="projects-button"
+      :title="
+        projects.current
+          ? `Projekt „${projects.current.name}“ – speichern oder ein anderes öffnen`
+          : 'Projekte auf dem Server speichern und öffnen'
+      "
+      @click="showProjects = true"
+    >
+      {{ projects.current ? `Projekt: ${projects.current.name}` : 'Projekte' }}
+    </button>
     <label class="flex items-center gap-1 pdf-control-muted" title="Modell für alle KI-Funktionen">
       <span class="hidden lg:inline">KI-Modell</span>
       <select
@@ -142,5 +159,6 @@ const usageTitle = computed(() => {
     </button>
     <NewDocumentDialog v-if="showNew" @close="showNew = false" />
     <CostDialog v-if="showCosts" @close="showCosts = false" />
+    <ProjectsDialog v-if="showProjects" @close="showProjects = false" />
   </div>
 </template>

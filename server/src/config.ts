@@ -27,6 +27,10 @@ export interface Config {
   adminKey: string | null
   /** JSON-Datei der eigenen Kostenzählung (USAGE_FILE, sonst systemd-StateDirectory). */
   usageFile: string
+  /** Ordner der gespeicherten Projekte (PROJECTS_DIR; VPS: /root/pdf-editor-projekte). */
+  projectsDir: string
+  /** Maximale Größe eines gespeicherten Projekts (alle PDFs + Zustand) in Bytes. */
+  projectsMaxBytes: number
 }
 
 export class ConfigError extends Error {
@@ -121,5 +125,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     timeoutMs: int(env, 'TIMEOUT_MS', 180_000, 5_000, 600_000),
     adminKey: parseAdminKey(env.ANTHROPIC_ADMIN_KEY, apiKey),
     usageFile: usageFileOf(env),
+    projectsDir: env.PROJECTS_DIR?.trim() || 'data/projekte',
+    // Passt zu client_max_body_size im nginx-Block für /api/projects.
+    projectsMaxBytes: int(env, 'PROJECTS_MAX_BYTES', 150_000_000, 1_000_000, 1_000_000_000),
   }
 }

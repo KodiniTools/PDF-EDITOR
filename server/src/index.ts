@@ -9,6 +9,7 @@ import Anthropic from '@anthropic-ai/sdk'
 import { createHandler } from './app.ts'
 import { ConfigError, loadConfig } from './config.ts'
 import { createCombinedCostService, createCostService } from './costs.ts'
+import { createProjectStore } from './projects.ts'
 import { createUsageStore } from './usage.ts'
 
 function main(): void {
@@ -52,6 +53,7 @@ function main(): void {
     stream: (params, options) => client.beta.messages.stream(params, options),
     costs,
     usage,
+    projects: createProjectStore({ dir: config.projectsDir }),
   })
 
   const server = createServer((req, res) => void handler(req, res))
@@ -69,7 +71,7 @@ function main(): void {
   })
   server.listen(config.port, config.host, () => {
     console.log(
-      `pdf-editor-privat-api hört auf http://${config.host}:${config.port} (Modell ${config.model}, effort ${config.effort}, Kosten: ${admin ? 'Admin-Key, sonst ' : ''}eigene Zählung in ${config.usageFile})`,
+      `pdf-editor-privat-api hört auf http://${config.host}:${config.port} (Modell ${config.model}, effort ${config.effort}, Kosten: ${admin ? 'Admin-Key, sonst ' : ''}eigene Zählung in ${config.usageFile}, Projekte in ${config.projectsDir})`,
     )
   })
 
