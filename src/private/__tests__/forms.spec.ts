@@ -181,8 +181,17 @@ describe('useFormStore', () => {
       ['anrede', '1'],
     ])
     expect(out[1]!.size).toBe(0)
+    const fallback = forms.fallbackForExport(doc.pages)
+    expect(fallback[0]!.map((f) => [f.name, f.text])).toEqual([
+      ['person.name', 'Max'],
+      ['ok', 'X'],
+      ['anrede', ''],
+      ['anrede', 'X'],
+    ])
+    expect(fallback[1]).toEqual([])
     forms.resetValues()
     expect(forms.valuesForExport(doc.pages)).toEqual([])
+    expect(forms.fallbackForExport(doc.pages)).toEqual([])
   })
 
   it('holt Vorschläge mit Feldbeschreibung und Formulartext und übernimmt sie', async () => {

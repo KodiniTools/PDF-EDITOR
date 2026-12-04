@@ -496,8 +496,11 @@ export const useDocumentStore = defineStore('document', () => {
           import('@/private/redaction/exportRedacted'),
           import('@/private/stores/forms'),
         ])
-        const formValues = useFormStore().valuesForExport(exportPages)
-        return (await exportWithRedactions(sourceBytes, exportPages, { formValues })).bytes
+        const forms = useFormStore()
+        const formValues = forms.valuesForExport(exportPages)
+        const formFallback = forms.fallbackForExport(exportPages)
+        return (await exportWithRedactions(sourceBytes, exportPages, { formValues, formFallback }))
+          .bytes
       }
       // Zeichen außerhalb von WinAnsi (č, ć, đ …): eingebettete Unicode-Schrift statt „?“.
       return await exportPdf(sourceBytes, exportPages, { unicodeFont: unicodeExportFont })

@@ -11,6 +11,21 @@ import { loadMupdf, RedactionError } from '../redaction/trueRedaction'
 /** Wert je Feldname: Text/Auswahl als String, Checkbox als boolean. */
 export type FieldValues = ReadonlyMap<string, string | boolean>
 
+/**
+ * Ersatz für ein Widget, falls MuPDF das Feld in der exportierten PDF nicht findet
+ * (z. B. abweichender Feldname): Der Wert wird dann als normaler Text an der
+ * Feldposition eingezeichnet, damit er nicht stillschweigend fehlt.
+ */
+export interface FieldFallback {
+  /** Feldname wie in `FieldValues`. */
+  name: string
+  /** Anzuzeigender Text (Checkbox/Radio: „X“). */
+  text: string
+  /** Widget-Rechteck im angezeigten Seitenraum (Punkte, Ursprung oben links). */
+  rect: { x: number; y: number; width: number; height: number }
+  multiline: boolean
+}
+
 function onStates(widget: MuPDF.PDFWidget): string[] {
   const states: string[] = []
   const normal = widget.getObject().get('AP').get('N')
@@ -40,12 +55,13 @@ function radioMatches(widget: MuPDF.PDFWidget, value: string): boolean {
 /**
  * @param valuesByPage Werte je Seite (Index = Seitenindex in `pdf`); Seiten ohne
  *   Werte werden nur eingebettet.
- * @returns neue PDF und Anzahl ausgefüllter Widgets
+ * @returns neue PDF, Anzahl ausgefüllter Widgets und je Seite die Namen der Felder,
+ *   die MuPDF gefunden und ausgefüllt hat (für den Ersatz bei nicht gefundenen Feldern)
  */
 export async function fillFormFields(
   pdf: Uint8Array,
   valuesByPage: ReadonlyArray<FieldValues | undefined>,
-): Promise<{ bytes: Uint8Array; filled: number }> {
+): Promise<{ bytes: Uint8Array; filled: number; filledNames: Set<string>[] }> {
   const mupdf = await loadMupdf()
   let doc: MuPDF.PDFDocument
   try {
@@ -54,8 +70,11 @@ export async function fillFormFields(
     throw new RedactionError('Die PDF konnte zum Ausfüllen nicht geöffnet werden.', { cause: err })
   }
   let filled = 0
+  const filledNames: Set<string>[] = []
   try {
     for (let i = 0; i < doc.countPages(); i++) {
+      const names = new Set<string>()
+      filledNames.push(names)
       const values = valuesByPage[i]
       if (!values || values.size === 0) continue
       const page = doc.loadPage(i)
@@ -83,6 +102,7 @@ export async function fillFormFields(
           }
           widget.update()
           filled++
+          names.add(widget.getName())
         }
       } finally {
         page.destroy()
@@ -92,7 +112,7 @@ export async function fillFormFields(
     doc.bake(false, true)
     const buffer = doc.saveToBuffer('garbage=deduplicate,compress')
     try {
-      return { bytes: buffer.asUint8Array().slice(), filled }
+      return { bytes: buffer.asUint8Array().slice(), filled, filledNames }
     } finally {
       buffer.destroy()
     }

@@ -149,6 +149,53 @@ describe('exportWithRedactions', () => {
     expect(texts(bytes)[0]!.text).toContain('Erika')
   })
 
+  it('zeichnet Formularwerte als Text ein, wenn MuPDF das Feld nicht findet', async () => {
+    const d = await PDFDocument.create()
+    const p = d.addPage([600, 800])
+    const form = d.getForm()
+    form.createTextField('name').addToPage(p, { x: 100, y: 700, width: 200, height: 20 })
+    form.createTextField('iban').addToPage(p, { x: 100, y: 600, width: 200, height: 20 })
+    const pages = [
+      page('a', 0, {
+        annotations: [
+          {
+            id: 'r',
+            kind: 'cover',
+            redact: true,
+            color: '#000000',
+            x: 90,
+            y: 175,
+            width: 230,
+            height: 30,
+          },
+        ],
+      }),
+    ]
+    const rect = (y: number) => ({ x: 100, y, width: 200, height: 20 })
+    const { bytes } = await exportWithRedactions(new Map([['s1', await d.save()]]), pages, {
+      // „Name (alt)“ gibt es in der PDF nicht → Ersatztext; „name“ wird normal gefüllt.
+      formValues: [
+        new Map<string, string | boolean>([
+          ['name', 'Erika'],
+          ['Name (alt)', 'Ramic Dinko'],
+          ['iban (alt)', 'DE89370400440532013000'],
+        ]),
+      ],
+      formFallback: [
+        [
+          { name: 'name', text: 'Erika', rect: rect(80), multiline: false },
+          { name: 'Name (alt)', text: 'Ramic Dinko', rect: rect(120), multiline: false },
+          // Liegt in der Schwärzung → darf nicht als Text zurückkommen.
+          { name: 'iban (alt)', text: 'DE89370400440532013000', rect: rect(180), multiline: false },
+        ],
+      ],
+    })
+    const text = texts(bytes)[0]!.text
+    expect(text).toContain('Ramic Dinko')
+    expect(text.match(/Erika/g)).toHaveLength(1) // gefülltes Feld nicht doppelt
+    expect(text).not.toContain('DE89')
+  })
+
   it('entfernt ersetzte Zeilen echt und zeichnet Abdeckung in ihrer Farbe', async () => {
     // „Text bearbeiten“ im privaten Build: weiße echte Schwärzung + Ersatztext
     const pages = [

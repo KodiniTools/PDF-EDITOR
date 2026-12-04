@@ -14,7 +14,7 @@ import type { PageRef } from '@/types/pdf'
 import { requestFormSuggestions, type FieldKind, type FieldPayload } from '../forms/api'
 import { pdfRectToDisplay, type DisplayRect } from '../forms/geometry'
 import { nearbyLabel, rightLabel } from '../forms/labels'
-import type { FieldValues } from '../forms/fill'
+import type { FieldFallback, FieldValues } from '../forms/fill'
 import { loadProfile, saveProfile } from '../forms/profile'
 import { SuggestApiError, type PagePayload } from '../suggestions/api'
 
@@ -344,6 +344,38 @@ export const useFormStore = defineStore('forms', () => {
     })
   }
 
+  /**
+   * Ersatzdarstellung der geänderten Felder je Seite (Index wie `valuesForExport`):
+   * Text an jedem Widget, Checkbox/Radio als „X“ im passenden Widget.
+   */
+  function fallbackForExport(pages: readonly PageRef[]): FieldFallback[][] {
+    if (changedCount.value === 0) return []
+    return pages.map((page) =>
+      widgetsOnPage(page).flatMap(({ field, rect, onValue }): FieldFallback[] => {
+        if (!(field.key in values.value)) return []
+        const value = valueOf(field)
+        let text: string
+        switch (field.kind) {
+          case 'checkbox':
+            text = value === true ? 'X' : ''
+            break
+          case 'radio':
+            text = value === onValue ? 'X' : ''
+            break
+          case 'text':
+          case 'choice':
+            text = field.kind === 'choice' ? optionLabel(field, String(value)) : String(value)
+            break
+          default: {
+            const never: never = field.kind
+            throw new Error(`Unbekannter Feldtyp: ${String(never)}`)
+          }
+        }
+        return [{ name: field.name, text, rect, multiline: field.multiline }]
+      }),
+    )
+  }
+
   function clear(): void {
     cancel()
     fields.value = []
@@ -390,6 +422,7 @@ export const useFormStore = defineStore('forms', () => {
     dismissSuggestion,
     resetValues,
     valuesForExport,
+    fallbackForExport,
     clear,
   }
 })
