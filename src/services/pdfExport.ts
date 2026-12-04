@@ -22,6 +22,7 @@ import {
 } from '@/lib/geometry'
 import { customFontBytes, isCustomFont } from '@/lib/customFonts'
 import { letterSpacingOf, letterSpacingWidth } from '@/lib/textLayout'
+import { flattenWidgets } from '@/services/flattenWidgets'
 import type {
   Annotation,
   CustomFontFamily,
@@ -266,6 +267,11 @@ export interface ExportOptions {
    * `null`: Schrift unbekannt, der Text wird in Helvetica gesetzt.
    */
   customFont?: (family: CustomFontFamily, style: FontStyle) => Promise<Uint8Array> | null
+  /**
+   * Formularfelder als Widgets erhalten statt sie fest in den Inhalt zu übernehmen
+   * (nur für den Zwischenschritt des privaten Exports, der sie danach selbst ausfüllt).
+   */
+  keepFormFields?: boolean
 }
 
 export async function exportPdf(
@@ -362,6 +368,8 @@ export async function exportPdf(
     out.addPage(page)
     const total = normalizeRotation(ref.baseRotation + ref.rotation)
     page.setRotation(degrees(total))
+    // Formularfelder fest einbetten, damit sie nicht über eingefügtem Text liegen.
+    if (!options.keepFormFields) flattenWidgets(page)
     for (const a of ref.annotations) {
       await drawAnnotation(page, a, total, ctx)
     }
