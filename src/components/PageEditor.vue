@@ -17,6 +17,7 @@ import { displaySize, normalizeRotation, TEXT_LINE_HEIGHT } from '@/lib/geometry
 import type { TextLine } from '@/lib/textLines'
 import {
   cssFontFamily,
+  letterSpacingOf,
   longestLineWidth,
   minTextWidth,
   reflowText,
@@ -135,7 +136,7 @@ function boxOf(a: Annotation): { x: number; y: number; width: number; height: nu
     return {
       x: a.x,
       y: a.y,
-      width: longest * a.fontSize * 0.55,
+      width: longest * (a.fontSize * 0.55 + letterSpacingOf(a)),
       height: lines.length * a.fontSize * TEXT_LINE_HEIGHT,
     }
   }
@@ -388,7 +389,7 @@ function applyReflow(a: TextAnnotation, group?: string): void {
 }
 
 /**
- * Größe, Schrift, Schnitt (fett/kursiv) oder X-Position in der Werkzeugleiste geändert: bereits umbrochene Texte neu umbrechen
+ * Größe, Schrift, Schnitt (fett/kursiv), Buchstabenabstand oder X-Position in der Werkzeugleiste geändert: bereits umbrochene Texte neu umbrechen
  * (gleiche Undo-Gruppe wie die Änderung selbst).
  */
 watch(
@@ -396,7 +397,7 @@ watch(
     props.page.annotations
       .map((a) =>
         a.kind === 'text'
-          ? `${a.id}:${a.x}:${a.fontSize}:${a.font ?? ''}:${a.bold === true}:${a.italic === true}`
+          ? `${a.id}:${a.x}:${a.fontSize}:${a.font ?? ''}:${a.bold === true}:${a.italic === true}:${letterSpacingOf(a)}`
           : '',
       )
       .join('|') + `#${customFontsLoaded.value}`,
@@ -708,6 +709,7 @@ function px(v: number): string {
             fontWeight: a.bold ? 'bold' : 'normal',
             fontStyle: a.italic ? 'italic' : 'normal',
             textAlign: a.align ?? 'left',
+            letterSpacing: px(letterSpacingOf(a)),
           }"
           @pointerdown="onAnnotationPointerDown($event, a, 'move')"
           @dblclick.stop="startTextEdit(a.id)"
@@ -724,6 +726,7 @@ function px(v: number): string {
               color: 'inherit',
               lineHeight: 'inherit',
               textAlign: 'inherit',
+              letterSpacing: 'inherit',
             }"
             :aria-label="t('editor.annotationText')"
             @input="onTextInput(a, $event)"

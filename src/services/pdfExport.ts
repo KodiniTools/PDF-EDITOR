@@ -2,7 +2,10 @@ import {
   degrees,
   EncryptedPDFError,
   PDFDocument,
+  popGraphicsState,
+  pushGraphicsState,
   rgb,
+  setCharacterSpacing,
   StandardFonts,
   type PDFFont,
   type PDFImage,
@@ -18,6 +21,7 @@ import {
   TEXT_LINE_HEIGHT,
 } from '@/lib/geometry'
 import { customFontBytes, isCustomFont } from '@/lib/customFonts'
+import { letterSpacingOf, letterSpacingWidth } from '@/lib/textLayout'
 import type {
   Annotation,
   CustomFontFamily,
@@ -197,13 +201,20 @@ async function drawAnnotation(
       const drawn = lines.map((line) => sanitizeForFont(line, font))
       // Ausrichtung innerhalb des Blocks (so breit wie die längste Zeile), wie im Editor.
       const factor = ALIGN_FACTOR[a.align ?? 'left']
-      const widths = drawn.map((line) => (factor ? font.widthOfTextAtSize(line, a.fontSize) : 0))
+      // Breiten inklusive Buchstabenabstand (je Zeichen, wie CSS `letter-spacing` im Editor).
+      const widths = drawn.map((line) =>
+        factor ? font.widthOfTextAtSize(line, a.fontSize) + letterSpacingWidth(line, a) : 0,
+      )
       const blockWidth = Math.max(0, ...widths)
+      const spacing = letterSpacingOf(a)
       drawn.forEach((line, i) => {
         if (!line) return
         const baseline = a.y + i * lineHeight + a.fontSize * TEXT_BASELINE_RATIO
         const offset = (blockWidth - (widths[i] ?? 0)) * factor
         const anchor = displayToPdf({ x: a.x + offset, y: baseline }, box, rotation)
+        // `Tc` (Zeichenabstand) in eigenem Grafikzustand, damit er nichts anderes beeinflusst.
+        // Die Textmatrix hat Maßstab 1, der Wert gilt also direkt in Seitenpunkten.
+        if (spacing !== 0) page.pushOperators(pushGraphicsState(), setCharacterSpacing(spacing))
         page.drawText(line, {
           x: anchor.x,
           y: anchor.y,
@@ -212,6 +223,7 @@ async function drawAnnotation(
           color: rgb(c.r, c.g, c.b),
           rotate,
         })
+        if (spacing !== 0) page.pushOperators(popGraphicsState())
       })
       return
     }

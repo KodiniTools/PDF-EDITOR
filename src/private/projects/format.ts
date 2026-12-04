@@ -69,6 +69,7 @@ function validAnnotation(a: unknown): a is Annotation {
         optional(a.bold, (v) => typeof v === 'boolean') &&
         optional(a.italic, (v) => typeof v === 'boolean') &&
         optional(a.align, (v) => v === 'left' || v === 'center' || v === 'right') &&
+        optional(a.letterSpacing, isNum) &&
         optional(a.replacesKey, isStr) &&
         optional(a.coverId, isStr) &&
         optional(a.softBreaks, (v) => Array.isArray(v) && v.every(isNum))

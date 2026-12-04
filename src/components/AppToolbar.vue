@@ -7,7 +7,14 @@ import { useI18n } from '@/i18n'
 import { displaySize, normalizeRotation, TEXT_LINE_HEIGHT } from '@/lib/geometry'
 import { IMAGE_ACCEPT, readImageFile } from '@/lib/image'
 import { customFonts } from '@/lib/customFonts'
-import { cssFontFamily, longestLineWidth, minTextWidth } from '@/lib/textLayout'
+import {
+  cssFontFamily,
+  LETTER_SPACING_MAX,
+  LETTER_SPACING_MIN,
+  letterSpacingOf,
+  longestLineWidth,
+  minTextWidth,
+} from '@/lib/textLayout'
 import { unwrapSoft } from '@/lib/textWrap'
 import { useDocumentStore } from '@/stores/document'
 import type { FontFamily, TextAlign, Tool } from '@/types/pdf'
@@ -148,6 +155,29 @@ const selectedFont = computed({
         `style:${selectedText.value.id}`,
       )
     }
+  },
+})
+
+/**
+ * Buchstabenabstand der Auswahl in Punkten. Regler und Zahlenfeld schreiben in dieselbe
+ * Undo-Gruppe; Werte werden auf die erlaubten Grenzen und 0,1 pt gerundet.
+ */
+const selectedLetterSpacing = computed({
+  get: () => (selectedText.value ? letterSpacingOf(selectedText.value) : 0),
+  set: (value: number | string) => {
+    const page = store.selectedPage
+    const a = selectedText.value
+    const n = typeof value === 'number' ? value : Number(value)
+    if (!page || !a || value === '' || !Number.isFinite(n)) return
+    const next = Math.round(Math.min(Math.max(n, LETTER_SPACING_MIN), LETTER_SPACING_MAX) * 10) / 10
+    if (next === letterSpacingOf(a)) return
+    // 0 = Standard: Feld entfernen statt 0 speichern.
+    store.updateAnnotation(
+      page.id,
+      a.id,
+      { letterSpacing: next === 0 ? undefined : next },
+      `style:${a.id}`,
+    )
   },
 })
 
@@ -450,6 +480,44 @@ function chooseTool(id: Tool): void {
         >
           +
         </button>
+      </div>
+
+      <!-- Buchstabenabstand des ausgewählten Textes. Immer sichtbar (ohne Textauswahl
+           deaktiviert), damit die Werkzeugleiste beim Auswählen nicht springt.
+           data-text-style-controls: Fokus hier beendet die Textbearbeitung nicht (PageEditor). -->
+      <div
+        class="flex items-center gap-1 text-sm"
+        :class="{ 'opacity-50': !selectedText }"
+        role="group"
+        :aria-label="t('toolbar.letterSpacing')"
+        :title="selectedText ? t('toolbar.letterSpacingHint') : t('toolbar.letterSpacingDisabled')"
+        data-text-style-controls
+        data-testid="letter-spacing"
+      >
+        <span>{{ t('toolbar.letterSpacingShort') }}</span>
+        <input
+          v-model.number="selectedLetterSpacing"
+          type="range"
+          :min="LETTER_SPACING_MIN"
+          :max="LETTER_SPACING_MAX"
+          step="0.1"
+          class="w-16"
+          :disabled="!selectedText"
+          :aria-label="t('toolbar.letterSpacing')"
+          data-testid="letter-spacing-range"
+        />
+        <input
+          v-model.lazy.number="selectedLetterSpacing"
+          type="number"
+          :min="LETTER_SPACING_MIN"
+          :max="LETTER_SPACING_MAX"
+          step="0.1"
+          class="w-12 rounded border pdf-control-border px-1 py-0.5"
+          :disabled="!selectedText"
+          :aria-label="t('toolbar.letterSpacingValue')"
+          data-testid="letter-spacing-value"
+        />
+        <span class="pdf-control-muted">pt</span>
       </div>
     </div>
 

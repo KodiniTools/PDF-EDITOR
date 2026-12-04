@@ -22,7 +22,32 @@ export function cssFontFamily(family: FontFamily | undefined): string {
   return CSS_FONTS[family ?? 'sans']
 }
 
-export type TextStyle = Pick<TextAnnotation, 'fontSize' | 'font' | 'bold' | 'italic'>
+export type TextStyle = Pick<
+  TextAnnotation,
+  'fontSize' | 'font' | 'bold' | 'italic' | 'letterSpacing'
+>
+
+/** Grenzen des Buchstabenabstands in Punkten (Werkzeugleiste und Projektdateien). */
+export const LETTER_SPACING_MIN = -2
+export const LETTER_SPACING_MAX = 20
+
+/** Buchstabenabstand eines Textes in Punkten; ungültige Werte zählen als 0. */
+export function letterSpacingOf(style: Pick<TextAnnotation, 'letterSpacing'>): number {
+  const v = style.letterSpacing
+  return typeof v === 'number' && Number.isFinite(v) ? v : 0
+}
+
+/**
+ * Zusätzliche Breite durch den Buchstabenabstand: einmal je Zeichen, auch nach dem letzten –
+ * so rechnen sowohl CSS `letter-spacing` als auch der PDF-Operator `Tc`.
+ */
+export function letterSpacingWidth(
+  text: string,
+  style: Pick<TextAnnotation, 'letterSpacing'>,
+): number {
+  const spacing = letterSpacingOf(style)
+  return spacing === 0 ? 0 : [...text].length * spacing
+}
 
 /** CSS-Kurzschreibweise `font` für Messung und Anzeige (Größe in Seitenpunkten). */
 export function cssFont(style: TextStyle): string {
@@ -42,9 +67,10 @@ export function measureTextWidth(text: string, style: TextStyle): number {
     }
   }
   // Fett läuft etwas breiter (auch in der Schätzung, damit Tests den Umbruch sehen).
-  if (!measureContext) return text.length * style.fontSize * (style.bold ? 0.6 : 0.55)
+  const extra = letterSpacingWidth(text, style)
+  if (!measureContext) return text.length * style.fontSize * (style.bold ? 0.6 : 0.55) + extra
   measureContext.font = cssFont(style)
-  return measureContext.measureText(text).width
+  return measureContext.measureText(text).width + extra
 }
 
 /** Breite der längsten Zeile in Seitenpunkten. */

@@ -182,6 +182,14 @@ describe('Projektformat', () => {
     expect(parsed.formValues).toEqual({ 'src_1|x': 'Wert', 'src_1|y': true })
   })
 
+  it('parseProjectState: Buchstabenabstand optional (alte Projekte laden weiter)', () => {
+    const spaced = { ...page, annotations: [{ ...page.annotations[0], letterSpacing: 1.5 }] }
+    const parsed = parseProjectState({ ...state, pages: [spaced] }, 1)
+    expect(parsed.pages[0]?.annotations[0]).toMatchObject({ letterSpacing: 1.5 })
+    const broken = { ...page, annotations: [{ ...page.annotations[0], letterSpacing: 'weit' }] }
+    expect(() => parseProjectState({ ...state, pages: [broken] }, 1)).toThrow(/Seiten/)
+  })
+
   it('parseProjectState lehnt beschädigte Stände ab', () => {
     const bad =
       (patch: Record<string, unknown>, count = 1) =>

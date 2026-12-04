@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TEXT_LINE_HEIGHT } from '@/lib/geometry'
-import { cssFontFamily } from '@/lib/textLayout'
+import { cssFontFamily, letterSpacingOf } from '@/lib/textLayout'
 import { HIGHLIGHT_OPACITY } from '@/services/pdfExport'
 import type { Annotation, Size } from '@/types/pdf'
 
@@ -86,6 +86,7 @@ function pt(v: number): string {
               fontWeight: a.bold ? 'bold' : 'normal',
               fontStyle: a.italic ? 'italic' : 'normal',
               textAlign: a.align ?? 'left',
+              letterSpacing: pt(letterSpacingOf(a)),
             }"
             data-kind="text"
           >

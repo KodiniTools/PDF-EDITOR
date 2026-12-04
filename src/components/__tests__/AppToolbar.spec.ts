@@ -506,4 +506,54 @@ describe('AppToolbar', () => {
     expect(store.pages[0]!.annotations).toHaveLength(0)
     wrapper.unmount()
   })
+  it('Buchstabenabstand: neben dem Zoom, ohne Textauswahl deaktiviert, wirkt auf die Auswahl', async () => {
+    const store = useDocumentStore()
+    store.pages.push({
+      id: 'p',
+      sourceId: 's',
+      sourceIndex: 0,
+      box: { x: 0, y: 0, width: 300, height: 300 },
+      baseRotation: 0,
+      rotation: 0,
+      annotations: [],
+    })
+    store.selectedPageId = 'p'
+    const wrapper = mount(AppToolbar)
+    const group = wrapper.get('[data-testid="letter-spacing"]')
+    expect(group.attributes('data-text-style-controls')).toBeDefined()
+    const range = wrapper.get<HTMLInputElement>('[data-testid="letter-spacing-range"]')
+    const value = wrapper.get<HTMLInputElement>('[data-testid="letter-spacing-value"]')
+    expect(range.element.disabled).toBe(true)
+
+    const id = store.addAnnotation('p', {
+      kind: 'text',
+      text: 'Hallo',
+      fontSize: 14,
+      color: '#000000',
+      x: 10,
+      y: 10,
+    })
+    store.selectedAnnotationId = id
+    await wrapper.vm.$nextTick()
+    expect(range.element.disabled).toBe(false)
+    const current = () => store.pages[0]!.annotations[0]!
+
+    await range.setValue('2.5')
+    expect(current()).toMatchObject({ letterSpacing: 2.5 })
+    await range.setValue('3')
+    // Zahlenfeld: Grenzen werden eingehalten.
+    value.element.value = '99'
+    await value.trigger('change')
+    expect(current()).toMatchObject({ letterSpacing: 20 })
+    // 0 = Standard: Feld wird entfernt.
+    value.element.value = '0'
+    await value.trigger('change')
+    expect((current() as { letterSpacing?: number }).letterSpacing).toBeUndefined()
+    await range.setValue('-1.5')
+    expect(current()).toMatchObject({ letterSpacing: -1.5 })
+    // Alle Änderungen an einem Text sind ein Undo-Schritt.
+    store.undo()
+    expect(current()).toMatchObject({ text: 'Hallo' })
+    expect(current()).not.toHaveProperty('letterSpacing')
+  })
 })
