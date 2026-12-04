@@ -1,7 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-import { PDFDocument, StandardFonts } from 'pdf-lib'
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDocument,
+  PDFRawStream,
+  StandardFonts,
+  type PDFPage,
+} from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -41,6 +48,17 @@ function ref(
 // 1×1 transparentes PNG
 const PNG =
   'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='
+
+/** Entpackter Inhalt aller Content-Streams einer Seite. */
+function pageContent(page: PDFPage): string {
+  const contents = page.node.Contents()
+  const streams = contents instanceof PDFArray ? contents.asArray() : contents ? [contents] : []
+  return streams
+    .map((s) => page.doc.context.lookup(s))
+    .filter((s): s is PDFRawStream => s instanceof PDFRawStream)
+    .map((s) => new TextDecoder('latin1').decode(decodePDFRawStream(s).decode()))
+    .join('\n')
+}
 
 describe('validatePdf', () => {
   it('akzeptiert gültige PDFs', async () => {
@@ -161,6 +179,42 @@ describe('Textformat im Export', () => {
       .map((s) => /\/BaseFont\s*\/([\w-]+)/.exec(s)?.[1])
       .sort()
     expect(names).toEqual(['Courier-BoldOblique', 'Helvetica', 'Helvetica-Bold', 'Times-Italic'])
+  })
+
+  it('setzt den Buchstabenabstand als Tc in eigenem Grafikzustand', async () => {
+    const sources = new Map([['a', await makePdf([300])]])
+    const text = { kind: 'text' as const, x: 10, y: 20, fontSize: 12, color: '#000000' }
+    const bytes = await exportPdf(sources, [
+      ref('a', 0, 300, {
+        annotations: [
+          { ...text, id: 't1', text: 'weit', letterSpacing: 2.5 },
+          { ...text, id: 't2', text: 'normal' },
+        ],
+      }),
+    ])
+    const doc = await PDFDocument.load(bytes)
+    const content = pageContent(doc.getPage(0))
+    expect(content).toMatch(/q\s+2\.5 Tc[\s\S]*?BT[\s\S]*?ET\s+Q\s+Q/)
+    // Nur einmal gesetzt: der zweite Text ohne Abstand bekommt kein Tc.
+    expect(content.match(/ Tc/g)).toHaveLength(1)
+  })
+
+  it('richtet Texte mit Buchstabenabstand inklusive Abstand rechtsbündig aus', async () => {
+    const sources = new Map([['a', await makePdf([300])]])
+    const text = { kind: 'text' as const, x: 10, y: 20, fontSize: 10, color: '#000000' }
+    const bytes = await exportPdf(sources, [
+      ref('a', 0, 300, {
+        annotations: [
+          // Gleich breite Zeichen (Courier): „ab“ ist 2 Zeichen kürzer als „abcd“.
+          { ...text, id: 't', text: 'abcd\nab', font: 'mono', align: 'right', letterSpacing: 1 },
+        ],
+      }),
+    ])
+    const content = pageContent((await PDFDocument.load(bytes)).getPage(0))
+    const xs = [...content.matchAll(/1 0 0 1 ([\d.]+) [\d.]+ Tm/g)].map((m) => Number(m[1]))
+    // Courier: 0,6 em je Zeichen = 6 pt + 1 pt Abstand → Versatz 2 × 7 pt.
+    expect(xs).toHaveLength(2)
+    expect((xs[1] ?? 0) - (xs[0] ?? 0)).toBeCloseTo(14, 3)
   })
 
   it('bettet eigene Schriften ein und fällt bei unbekannten auf Helvetica zurück', async () => {

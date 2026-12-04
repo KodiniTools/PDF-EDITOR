@@ -51,6 +51,11 @@ export interface TextAnnotation extends AnnotationBase {
   italic?: boolean
   /** Ausrichtung der Zeilen innerhalb des Textblocks. Standard: 'left'. */
   align?: TextAlign
+  /**
+   * Buchstabenabstand in Punkten, der nach jedem Zeichen zusätzlich gesetzt wird
+   * (wie CSS `letter-spacing` bzw. PDF-Operator `Tc`). Standard: 0.
+   */
+  letterSpacing?: number
   /** Gesetzt, wenn der Text eine vorhandene PDF-Zeile ersetzt (Schlüssel der Zeile). */
   replacesKey?: string
   /** Zugehörige Abdeckung; wird mit dem Text zusammen gelöscht. */
