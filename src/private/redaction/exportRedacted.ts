@@ -65,9 +65,11 @@ export async function exportWithRedactions(
   }
 
   // 1. Nur Seiten (Reihenfolge, Drehung), dann schwärzen und Formulare ausfüllen.
+  // Beim Ausfüllen bleiben die Felder erhalten: MuPDF füllt und bettet sie danach ein.
   let intermediate = await exportPdf(
     sources,
     pages.map((p) => ({ ...p, annotations: [] })),
+    { keepFormFields: fillForms },
   )
   let report: RedactionReport | null = null
   if (hasRedactions(pages)) {
