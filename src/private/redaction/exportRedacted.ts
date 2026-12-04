@@ -12,11 +12,12 @@
  *     (Standard schwarz; weiß bei ersetzten Textzeilen aus „Text bearbeiten“).
  */
 import { unicodeExportFont } from '@/lib/fonts/exportFont'
-import { normalizeRotation, TEXT_LINE_HEIGHT } from '@/lib/geometry'
+import { normalizeRotation } from '@/lib/geometry'
 import { exportPdf, type ExportOptions } from '@/services/pdfExport'
 import type { Annotation, CoverAnnotation, PageRef, TextAnnotation } from '@/types/pdf'
 
 import { fillFormFields, type FieldFallback, type FieldValues } from '../forms/fill'
+import { fallbackText } from '../forms/geometry'
 import { applyTrueRedactions, type RedactionRect, type RedactionReport } from './trueRedaction'
 
 /** Quell-ID des Zwischenergebnisses im zweiten Durchgang. */
@@ -44,23 +45,6 @@ type Box = { x: number; y: number; width: number; height: number }
 
 function overlaps(a: Box, b: Box): boolean {
   return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height
-}
-
-/** Wert eines nicht gefundenen Felds als Text im Feldrechteck (wie die Vorschau im Editor). */
-export function fallbackText(f: FieldFallback, index: number): TextAnnotation {
-  const { rect } = f
-  const fontSize = Math.max(6, Math.min(12, rect.height * 0.7))
-  const lineHeight = fontSize * TEXT_LINE_HEIGHT
-  return {
-    id: `form-fallback-${index}`,
-    kind: 'text',
-    text: f.text,
-    fontSize,
-    color: '#000000',
-    x: rect.x + 2,
-    // Einzeilig senkrecht zentriert, mehrzeilig oben im Feld.
-    y: f.multiline ? rect.y + 1 : rect.y + Math.max(0, (rect.height - lineHeight) / 2),
-  }
 }
 
 /**

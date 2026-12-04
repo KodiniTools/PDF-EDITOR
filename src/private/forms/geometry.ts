@@ -1,6 +1,8 @@
 /** Umrechnung PDF-Benutzerraum → angezeigter Seitenraum (Umkehrung von displayToPdf). */
-import { displayToPdf } from '@/lib/geometry'
-import type { PdfBox, Rotation } from '@/types/pdf'
+import { displayToPdf, TEXT_LINE_HEIGHT } from '@/lib/geometry'
+import type { PdfBox, Rotation, TextAnnotation } from '@/types/pdf'
+
+import type { FieldFallback } from './fill'
 
 export interface DisplayRect {
   x: number
@@ -41,5 +43,22 @@ export function pdfRectToDisplay(
     y: Math.min(p1.y, p2.y),
     width: Math.abs(p1.x - p2.x),
     height: Math.abs(p1.y - p2.y),
+  }
+}
+
+/** Wert eines nicht gefundenen Felds als Text im Feldrechteck (wie die Vorschau im Editor). */
+export function fallbackText(f: FieldFallback, index: number): TextAnnotation {
+  const { rect } = f
+  const fontSize = Math.max(6, Math.min(12, rect.height * 0.7))
+  const lineHeight = fontSize * TEXT_LINE_HEIGHT
+  return {
+    id: `form-fallback-${index}`,
+    kind: 'text',
+    text: f.text,
+    fontSize,
+    color: '#000000',
+    x: rect.x + 2,
+    // Einzeilig senkrecht zentriert, mehrzeilig oben im Feld.
+    y: f.multiline ? rect.y + 1 : rect.y + Math.max(0, (rect.height - lineHeight) / 2),
   }
 }

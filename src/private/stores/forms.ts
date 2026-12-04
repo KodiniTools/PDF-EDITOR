@@ -12,7 +12,7 @@ import { useDocumentStore } from '@/stores/document'
 import type { PageRef } from '@/types/pdf'
 
 import { requestFormSuggestions, type FieldKind, type FieldPayload } from '../forms/api'
-import { pdfRectToDisplay, type DisplayRect } from '../forms/geometry'
+import { fallbackText, pdfRectToDisplay, type DisplayRect } from '../forms/geometry'
 import { nearbyLabel, rightLabel } from '../forms/labels'
 import type { FieldFallback, FieldValues } from '../forms/fill'
 import { loadProfile, saveProfile } from '../forms/profile'
@@ -376,6 +376,33 @@ export const useFormStore = defineStore('forms', () => {
     )
   }
 
+  /**
+   * „Als Text übernehmen“: alle geänderten Werte werden zu normalen Textelementen an
+   * der Feldposition (verschiebbar, formatierbar, z. B. Buchstabenabstand) und die
+   * Formularwerte zurückgesetzt, damit nichts doppelt im Export landet.
+   * Die Texte entstehen in einem Undo-Schritt.
+   * @returns Anzahl der erzeugten Textelemente
+   */
+  function convertToText(): number {
+    const plan = fallbackForExport(doc.pages)
+    const group = `form-to-text:${Date.now()}`
+    let created = 0
+    doc.pages.forEach((page, i) => {
+      for (const item of plan[i] ?? []) {
+        if (item.text === '') continue
+        const { id: _id, ...text } = fallbackText(item, created)
+        const id = doc.addAnnotation(page.id, text, group)
+        if (id) created++
+      }
+    })
+    doc.closeHistoryGroup()
+    if (created > 0) {
+      values.value = {}
+      suggestions.value = {}
+    }
+    return created
+  }
+
   function clear(): void {
     cancel()
     fields.value = []
@@ -423,6 +450,7 @@ export const useFormStore = defineStore('forms', () => {
     resetValues,
     valuesForExport,
     fallbackForExport,
+    convertToText,
     clear,
   }
 })

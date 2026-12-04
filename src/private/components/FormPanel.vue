@@ -46,6 +46,16 @@ function onText(field: FormField, e: Event): void {
   forms.setValue(field, (e.target as HTMLInputElement | HTMLTextAreaElement).value)
 }
 
+const convertNotice = ref<string | null>(null)
+
+function toText(): void {
+  const n = forms.convertToText()
+  convertNotice.value =
+    n > 0
+      ? `${n} Wert(e) als Text auf die Seite gelegt – jetzt mit „Verschieben“ bearbeitbar.`
+      : null
+}
+
 function display(field: FormField, value: string | boolean): string {
   if (field.kind === 'checkbox') return value ? 'angekreuzt' : 'nicht angekreuzt'
   return forms.optionLabel(field, String(value))
@@ -113,6 +123,9 @@ function display(field: FormField, value: string | boolean): string {
       </div>
       <p v-if="profileNotice" class="mt-2 text-xs pdf-control-success" role="status">
         {{ profileNotice }}
+      </p>
+      <p v-if="convertNotice" class="mt-2 text-xs pdf-control-success" role="status">
+        {{ convertNotice }}
       </p>
       <div
         v-if="forms.status === 'suggesting'"
@@ -229,7 +242,7 @@ function display(field: FormField, value: string | boolean): string {
 
     <div
       v-if="forms.suggestionCount > 0 || forms.changedCount > 0"
-      class="flex gap-2 border-t pdf-control-border p-3"
+      class="flex flex-wrap gap-2 border-t pdf-control-border p-3"
     >
       <button
         type="button"
@@ -249,6 +262,16 @@ function display(field: FormField, value: string | boolean): string {
         @click="forms.applyAllSuggestions()"
       >
         {{ forms.suggestionCount }} Vorschläge übernehmen
+      </button>
+      <button
+        type="button"
+        class="pn-btn w-full"
+        :disabled="forms.changedCount === 0"
+        title="Eingetragene Werte als normalen Text auf die Seite legen: verschieben und formatieren (Größe, Schrift, Abstand) wie jeden Text"
+        data-testid="form-to-text"
+        @click="toText"
+      >
+        Als Text übernehmen
       </button>
     </div>
   </section>
