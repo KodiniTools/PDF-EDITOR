@@ -220,6 +220,36 @@ describe('document store', () => {
     expect(store.pages[0]!.annotations.map((a) => a.id)).toEqual([id])
   })
 
+  it('dupliziert innerhalb der Seite, als tiefe Kopie und wechselt zu „Auswählen“', async () => {
+    const store = useDocumentStore()
+    await store.addFiles([await pdfFile('a.pdf', 1)])
+    const page = store.pages[0]!
+    const size = page.box
+    store.addAnnotation(page.id, {
+      kind: 'text',
+      text: 'Hallo',
+      fontSize: 12,
+      color: '#000000',
+      x: size.width - 5,
+      y: size.height - 5,
+      softBreaks: [2],
+      replacesKey: 'k',
+      coverId: 'c',
+    })
+    store.setTool('text')
+    store.selectedAnnotationId = page.annotations[0]!.id
+    const id = store.duplicateSelectedAnnotation()!
+    const copy = store.pages[0]!.annotations.find((a) => a.id === id)!
+    expect(store.tool).toBe('select')
+    expect(copy).toMatchObject({ kind: 'text', x: size.width - 12, y: size.height - 12 })
+    expect(copy).not.toHaveProperty('replacesKey')
+    expect(copy).not.toHaveProperty('coverId')
+    if (copy.kind !== 'text') throw new Error('Text erwartet')
+    copy.softBreaks!.push(4)
+    const original = store.pages[0]!.annotations[0]!
+    expect(original.kind === 'text' && original.softBreaks).toEqual([2])
+  })
+
   it('ersetzt Textzeilen genau einmal und löscht die Abdeckung mit', async () => {
     const store = useDocumentStore()
     await store.addFiles([await pdfFile('a.pdf', 1)])

@@ -54,6 +54,11 @@ export interface DocumentSnapshot {
   selectedPageId: string | null
 }
 
+/** Begrenzt eine Position so, dass ein Element der Ausdehnung `extent` innerhalb von `max` liegt. */
+function clampInto(v: number, extent: number, max: number): number {
+  return Math.max(0, Math.min(v, max - Math.min(extent, max)))
+}
+
 function messageOf(err: unknown): string {
   if (err instanceof PdfEditorError) return err.message
   if (err instanceof Error && err.name === 'ImageError') return err.message
@@ -460,8 +465,6 @@ export const useDocumentStore = defineStore('document', () => {
     const samePage = clip.pageId === page.id
     const shift = samePage ? 10 * (clip.pastes + 1) : 0
     if (samePage) clipboard.value = { ...clip, pastes: clip.pastes + 1 }
-    const clamp = (v: number, extent: number, max: number): number =>
-      Math.max(0, Math.min(v, max - Math.min(extent, max)))
     let last: string | null = null
     history.record(() => {
       for (const item of clip.items) {
@@ -469,8 +472,8 @@ export const useDocumentStore = defineStore('document', () => {
         // Text hat keine feste Breite: mindestens eine Zeilenhöhe bleibt sichtbar.
         const width = copy.kind === 'text' ? copy.fontSize : copy.width
         const height = copy.kind === 'text' ? copy.fontSize : copy.height
-        copy.x = clamp(copy.x + shift, width, size.width)
-        copy.y = clamp(copy.y + shift, height, size.height)
+        copy.x = clampInto(copy.x + shift, width, size.width)
+        copy.y = clampInto(copy.y + shift, height, size.height)
         last = addAnnotation(page.id, copy) ?? last
       }
     })
@@ -534,20 +537,34 @@ export const useDocumentStore = defineStore('document', () => {
   }
 
   /**
-   * Dupliziert die ausgewählte Annotation 10 pt versetzt und wählt die Kopie aus.
-   * Eine Kopie ersetzt keine Originalzeile mehr (ohne replacesKey/coverId).
+   * Dupliziert die ausgewählte Annotation 10 pt versetzt (ein Undo-Schritt), wählt die
+   * Kopie aus und wechselt zu „Auswählen“. Die Kopie bleibt innerhalb der Seite und
+   * ersetzt keine Originalzeile mehr (ohne replacesKey/coverId). Tiefe Kopie, damit
+   * Original und Duplikat keine Arrays (z. B. softBreaks) teilen.
    */
   function duplicateSelectedAnnotation(): string | null {
     const page = selectedPage.value
     const a = selectedAnnotation.value
     if (!page || !a) return null
-    const { id: _id, ...rest } = a
-    const copy = { ...rest, x: a.x + 10, y: a.y + 10 } as NewAnnotation
+    const { id: _id, ...rest } = JSON.parse(JSON.stringify(a)) as Annotation
+    const copy = rest as NewAnnotation
     if (copy.kind === 'text') {
       delete copy.replacesKey
       delete copy.coverId
     }
-    return recorded.addAnnotation(page.id, copy)
+    const size = displaySize(page.box, normalizeRotation(page.baseRotation + page.rotation))
+    // Text hat keine feste Breite: mindestens eine Zeilenhöhe bleibt sichtbar.
+    const width = copy.kind === 'text' ? copy.fontSize : copy.width
+    const height = copy.kind === 'text' ? copy.fontSize : copy.height
+    copy.x = clampInto(copy.x + 10, width, size.width)
+    copy.y = clampInto(copy.y + 10, height, size.height)
+    const id = recorded.addAnnotation(page.id, copy)
+    if (id) {
+      tool.value = 'select'
+      markedLines.value = []
+      selectedAnnotationId.value = id
+    }
+    return id
   }
 
   /** Löscht die ausgewählte Annotation (ein Undo-Schritt). */

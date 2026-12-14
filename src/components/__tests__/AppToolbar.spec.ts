@@ -49,6 +49,28 @@ describe('AppToolbar', () => {
     expect(wrapper.emitted('editSignature')).toHaveLength(1)
   })
 
+  it('dupliziert das ausgewählte Element per Button', async () => {
+    const store = useDocumentStore()
+    store.pages.push({
+      id: 'p',
+      sourceId: 's',
+      sourceIndex: 0,
+      box: { x: 0, y: 0, width: 100, height: 100 },
+      baseRotation: 0,
+      rotation: 0,
+      annotations: [],
+    })
+    store.selectedPageId = 'p'
+    const wrapper = mount(AppToolbar)
+    expect(wrapper.find('[data-testid="duplicate-annotation"]').exists()).toBe(false)
+    store.addAnnotation('p', { kind: 'cover', color: '#fff', x: 1, y: 2, width: 10, height: 10 })
+    await wrapper.vm.$nextTick()
+    await wrapper.get('[data-testid="duplicate-annotation"]').trigger('click')
+    expect(store.pages[0]!.annotations).toHaveLength(2)
+    expect(store.pages[0]!.annotations[1]).toMatchObject({ x: 11, y: 12 })
+    expect(store.selectedAnnotationId).toBe(store.pages[0]!.annotations[1]!.id)
+  })
+
   it('zeigt im öffentlichen Build kein Schwärzen-Werkzeug', () => {
     const store = useDocumentStore()
     store.pages.push({
