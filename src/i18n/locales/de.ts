@@ -103,6 +103,9 @@ export const de = {
   'toolbar.tools': 'Werkzeuge',
   'toolbar.image': 'Bild',
   'toolbar.imageHint': 'Bild (PNG, JPEG, WebP, GIF) auf der aktuellen Seite einfügen (B)',
+  'toolbar.duplicate': 'Duplizieren',
+  'toolbar.duplicateHint':
+    'Ausgewähltes Element (Bild, Text, Form, Signatur …) versetzt kopieren und auswählen (Strg+D)',
   'toolbar.deleteImage': 'Bild löschen',
   'toolbar.deleteText': 'Text löschen',
   'toolbar.delete': 'Löschen',

@@ -99,6 +99,9 @@ export const en: Record<MessageKey, string> = {
   'toolbar.tools': 'Tools',
   'toolbar.image': 'Image',
   'toolbar.imageHint': 'Insert an image (PNG, JPEG, WebP, GIF) on the current page (B)',
+  'toolbar.duplicate': 'Duplicate',
+  'toolbar.duplicateHint':
+    'Copy the selected element (image, text, shape, signature …) with an offset and select it (Ctrl+D)',
   'toolbar.deleteImage': 'Delete image',
   'toolbar.deleteText': 'Delete text',
   'toolbar.delete': 'Delete',

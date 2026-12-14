@@ -783,6 +783,16 @@ function chooseTool(id: Tool): void {
       <button
         v-if="store.selectedAnnotation"
         type="button"
+        class="tb-btn"
+        :title="t('toolbar.duplicateHint')"
+        data-testid="duplicate-annotation"
+        @click="store.duplicateSelectedAnnotation()"
+      >
+        {{ t('toolbar.duplicate') }}
+      </button>
+      <button
+        v-if="store.selectedAnnotation"
+        type="button"
         class="tb-btn pdf-control-error"
         :title="t('toolbar.deleteHint')"
         data-testid="delete-annotation"
