@@ -104,9 +104,22 @@ describe('i18n', () => {
     }
   })
 
-  it('spricht Nutzer im Deutschen nicht mit „du“ an', () => {
+  /** Startseite und Metadaten sprechen Besucher mit „du“ an (Nutzerwunsch 16.12.2026). */
+  const isLandingKey = (key: string) => key.startsWith('landing.') || key.startsWith('meta.')
+
+  it('spricht Nutzer im Editor nicht mit „du“ an', () => {
     const duForm = /\b(du|dich|dir|dein\w*|wählst|kannst|tippe)\b/i
-    const offenders = Object.entries(de).filter(([, text]) => duForm.test(text))
+    const offenders = Object.entries(de).filter(
+      ([key, text]) => !isLandingKey(key) && duForm.test(text),
+    )
+    expect(offenders).toEqual([])
+  })
+
+  it('siezt auf der Startseite nicht', () => {
+    const sieForm = /\b(Sie|Ihr\w*|Ihnen)\b/
+    const offenders = Object.entries(de).filter(
+      ([key, text]) => isLandingKey(key) && sieForm.test(text),
+    )
     expect(offenders).toEqual([])
   })
 })

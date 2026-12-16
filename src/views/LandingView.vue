@@ -26,6 +26,45 @@ const features: { title: MessageKey; desc: MessageKey }[] = [
   { title: 'landing.feature3Title', desc: 'landing.feature3Desc' },
 ]
 
+const benefits: { title: MessageKey; desc: MessageKey }[] = [
+  { title: 'landing.benefit1Title', desc: 'landing.benefit1Desc' },
+  { title: 'landing.benefit2Title', desc: 'landing.benefit2Desc' },
+  { title: 'landing.benefit3Title', desc: 'landing.benefit3Desc' },
+]
+
+const steps: { title: MessageKey; desc: MessageKey }[] = [
+  { title: 'landing.step1Title', desc: 'landing.step1Desc' },
+  { title: 'landing.step2Title', desc: 'landing.step2Desc' },
+  { title: 'landing.step3Title', desc: 'landing.step3Desc' },
+]
+
+const faqs: { q: MessageKey; a: MessageKey }[] = [
+  { q: 'landing.faq1Q', a: 'landing.faq1A' },
+  { q: 'landing.faq2Q', a: 'landing.faq2A' },
+  { q: 'landing.faq3Q', a: 'landing.faq3A' },
+  { q: 'landing.faq4Q', a: 'landing.faq4A' },
+  { q: 'landing.faq5Q', a: 'landing.faq5A' },
+]
+
+/** Verwandte Tools auf kodinitools.com (gleiche Adressen wie in der globalen Navigation). */
+const relatedTools: { title: MessageKey; desc: MessageKey; href: string }[] = [
+  {
+    title: 'landing.related1Title',
+    desc: 'landing.related1Desc',
+    href: 'https://kodinitools.com/texteditor/',
+  },
+  {
+    title: 'landing.related2Title',
+    desc: 'landing.related2Desc',
+    href: 'https://kodinitools.com/bilderseriebearbeiten/',
+  },
+  {
+    title: 'landing.related3Title',
+    desc: 'landing.related3Desc',
+    href: 'https://kodinitools.com/bildkonverter/',
+  },
+]
+
 /** Die Startseite scrollt als Ganzes; der Editor füllt dagegen genau den Bildschirm (main.css). */
 const SCROLL_CLASS = 'pdf-landing-active'
 onMounted(() => document.documentElement.classList.add(SCROLL_CLASS))
@@ -96,6 +135,94 @@ onBeforeUnmount(() => document.documentElement.classList.remove(SCROLL_CLASS))
               <p>{{ t(f.desc) }}</p>
             </article>
           </div>
+        </div>
+      </section>
+
+      <section class="landing-section" aria-labelledby="landing-benefits-title">
+        <div class="landing-container">
+          <h2 id="landing-benefits-title" class="landing-section-title">
+            {{ t('landing.benefitsTitle') }}
+          </h2>
+          <div class="landing-features-grid">
+            <article
+              v-for="b in benefits"
+              :key="b.title"
+              class="landing-card"
+              data-testid="landing-benefit"
+            >
+              <h3>{{ t(b.title) }}</h3>
+              <p>{{ t(b.desc) }}</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section landing-section--alt" aria-labelledby="landing-steps-title">
+        <div class="landing-container">
+          <h2 id="landing-steps-title" class="landing-section-title">
+            {{ t('landing.stepsTitle') }}
+          </h2>
+          <ol class="landing-steps">
+            <li v-for="(s, i) in steps" :key="s.title" class="landing-card landing-step">
+              <span class="landing-step-number" aria-hidden="true">{{ i + 1 }}</span>
+              <h3>{{ t(s.title) }}</h3>
+              <p>{{ t(s.desc) }}</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="landing-section" aria-labelledby="landing-faq-title">
+        <div class="landing-container landing-narrow">
+          <h2 id="landing-faq-title" class="landing-section-title">
+            {{ t('landing.faqTitle') }}
+          </h2>
+          <div class="landing-faq">
+            <details v-for="f in faqs" :key="f.q" class="landing-faq-item">
+              <summary>
+                <h3>{{ t(f.q) }}</h3>
+              </summary>
+              <p>{{ t(f.a) }}</p>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section landing-section--alt" aria-labelledby="landing-related-title">
+        <div class="landing-container">
+          <h2 id="landing-related-title" class="landing-section-title">
+            {{ t('landing.relatedTitle') }}
+          </h2>
+          <div class="landing-features-grid">
+            <article
+              v-for="tool in relatedTools"
+              :key="tool.href"
+              class="landing-card landing-related"
+            >
+              <h3>{{ t(tool.title) }}</h3>
+              <p>{{ t(tool.desc) }}</p>
+              <a
+                :href="tool.href"
+                class="landing-related-link"
+                :aria-label="t('landing.relatedOpenLabel', { name: t(tool.title) })"
+                data-testid="landing-related-link"
+              >
+                {{ t('landing.relatedOpen') }} →
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section landing-final" aria-labelledby="landing-final-title">
+        <div class="landing-container landing-narrow">
+          <h2 id="landing-final-title" class="landing-section-title">
+            {{ t('landing.finalTitle') }}
+          </h2>
+          <p class="landing-final-text">{{ t('landing.finalText') }}</p>
+          <RouterLink :to="{ name: 'editor' }" class="landing-cta" data-testid="landing-cta-final">
+            {{ t('landing.cta') }} →
+          </RouterLink>
         </div>
       </section>
     </main>
@@ -365,9 +492,148 @@ onBeforeUnmount(() => document.documentElement.classList.remove(SCROLL_CLASS))
   font-size: 14px;
 }
 
+/* Weitere Abschnitte: abwechselnd Grundfläche und Fläche 1 (wie „Funktionen“) */
+.landing-section {
+  padding-block: clamp(32px, 5vw, 64px);
+}
+
+.landing-section--alt {
+  background: var(--ds-surface-1);
+  border-block: 1px solid var(--ds-border);
+}
+
+.landing-narrow {
+  max-width: 820px;
+}
+
+/* In drei Schritten */
+.landing-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.landing-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 12px;
+  border: 1px solid var(--ds-accent);
+  border-radius: 999px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent);
+  font-size: 16px;
+  line-height: 1;
+}
+
+/* FAQ */
+.landing-faq {
+  display: grid;
+  gap: 12px;
+}
+
+.landing-faq-item {
+  border: 1px solid var(--ds-border);
+  border-radius: 16px;
+  background: var(--ds-surface-1);
+  transition: border-color 150ms var(--ds-ease);
+}
+
+.landing-faq-item:hover,
+.landing-faq-item[open] {
+  border-color: var(--ds-border-strong);
+}
+
+.landing-faq-item summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.landing-faq-item summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing-faq-item summary::after {
+  content: '+';
+  flex-shrink: 0;
+  color: var(--ds-accent);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.landing-faq-item[open] summary::after {
+  content: '−';
+}
+
+.landing-faq-item h3 {
+  margin: 0;
+  color: var(--ds-text);
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.landing-faq-item p {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--ds-text-2);
+  font-size: 14px;
+}
+
+/* Passende Tools */
+.landing-related {
+  display: flex;
+  flex-direction: column;
+}
+
+.landing-related p {
+  flex: 1;
+  margin-bottom: 16px;
+}
+
+.landing-related-link {
+  align-self: flex-start;
+  color: var(--ds-accent);
+  font-size: 14px;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.landing-related-link:hover {
+  text-decoration: underline;
+}
+
+/* Abschluss */
+.landing-final {
+  text-align: center;
+}
+
+.landing-final .landing-section-title {
+  margin-bottom: 12px;
+}
+
+.landing-final-text {
+  margin: 0 0 24px;
+  color: var(--ds-text-2);
+  font-size: 16px;
+}
+
 .landing-brand:focus-visible,
 .landing-tab:focus-visible,
-.landing-cta:focus-visible {
+.landing-cta:focus-visible,
+.landing-related-link:focus-visible,
+.landing-faq-item summary:focus-visible {
   outline: none;
   box-shadow:
     0 0 0 2px var(--ds-surface-0),
@@ -401,7 +667,8 @@ onBeforeUnmount(() => document.documentElement.classList.remove(SCROLL_CLASS))
 
 @media (prefers-reduced-motion: reduce) {
   .landing-tab,
-  .landing-card {
+  .landing-card,
+  .landing-faq-item {
     transition: none;
   }
 }

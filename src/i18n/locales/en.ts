@@ -24,6 +24,54 @@ export const en: Record<MessageKey, string> = {
   'landing.feature2Desc': 'Add text, images and highlights, or insert a signature.',
   'landing.feature3Title': 'Export what you need',
   'landing.feature3Desc': 'Save the whole document or selected pages as a PDF.',
+  'landing.benefitsTitle': 'More advantages at a glance',
+  'landing.benefit1Title': 'Processed locally, no upload',
+  'landing.benefit1Desc':
+    'Your PDF documents are processed only in your browser’s memory. Contracts, invoices or forms never leave your device.',
+  'landing.benefit2Title': 'Combine several files',
+  'landing.benefit2Desc':
+    'Merge as many PDF documents as you like and put the pages in the order you want by drag and drop or with Alt + arrow key.',
+  'landing.benefit3Title': 'Extract single pages',
+  'landing.benefit3Desc':
+    'Export the whole document or just the pages you select as a new PDF file.',
+  'landing.stepsTitle': 'Your finished PDF in three steps',
+  'landing.step1Title': 'Open a PDF',
+  'landing.step1Desc': 'Click “Open editor” and drag one or more PDF files into the window.',
+  'landing.step2Title': 'Arrange & edit pages',
+  'landing.step2Desc':
+    'Move, rotate or delete pages and add text, highlights, images or your signature as needed.',
+  'landing.step3Title': 'Export your document',
+  'landing.step3Desc':
+    'Choose whether to save all pages or just a selection, and download the finished PDF straight away.',
+  'landing.faqTitle': 'Frequently asked questions (FAQ)',
+  'landing.faq1Q': 'Are my PDF files uploaded to a server?',
+  'landing.faq1A':
+    'No. The PDF Editor works entirely locally in your browser. Your documents are not sent to a server or stored anywhere – ideal for confidential papers such as contracts or invoices.',
+  'landing.faq2Q': 'How do I sign a PDF?',
+  'landing.faq2A':
+    'Choose “Signature” in the toolbar, create your signature right in the browser and place it where you need it in the document. A practical note: this adds a drawn signature (simple electronic signature). That is enough for most everyday approvals, quotes and forms, but it does not replace a qualified electronic signature (QES) required by authorities.',
+  'landing.faq3Q': 'Can I save just a few pages from a large PDF?',
+  'landing.faq3A':
+    'Yes. In the export dialog you decide whether to save the whole document, only the current page or only the pages you have ticked in the sidebar as a new PDF file.',
+  'landing.faq4Q': 'Do password-protected PDF files work?',
+  'landing.faq4A':
+    'For security reasons, encrypted PDFs or PDFs with an open password cannot be decrypted in the browser. Remove the password protection first if you want to edit pages from such a document.',
+  'landing.faq5Q': 'Is the PDF Editor free and without watermarks?',
+  'landing.faq5A':
+    'Yes. You can edit, merge and save your PDFs completely free, without an account and without any third-party watermark.',
+  'landing.relatedTitle': 'KodiniTools that fit your workflow',
+  'landing.related1Title': 'Text Editor',
+  'landing.related1Desc':
+    'Write and format new documents right in your browser (A4, A5, Letter) and export them as PDF to keep working on them in the PDF Editor.',
+  'landing.related2Title': 'Batch Image Editor',
+  'landing.related2Desc':
+    'Turn several photos or scans into a multi-page PDF document with its own title page in one click.',
+  'landing.related3Title': 'Image Converter',
+  'landing.related3Desc': 'Shrink images or logos before you add them to your PDF document.',
+  'landing.relatedOpen': 'Open tool',
+  'landing.relatedOpenLabel': 'Open {name}',
+  'landing.finalTitle': 'Ready to start?',
+  'landing.finalText': 'Launch the PDF Editor right in your browser – free and without signing up.',
   'landing.sampleTitle': 'Project brief',
   'landing.sampleNote': 'Approval by 12 December',
   'landing.sampleNoteDetail': 'Please countersign page 3.',
