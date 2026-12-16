@@ -47,7 +47,36 @@ describe('LandingView', () => {
     expect(wrapper.get('.landing-tab[aria-current="page"]').text()).toBe('Startseite')
     expect(wrapper.get('[data-testid="landing-cta"]').attributes('href')).toBe('/app')
     expect(wrapper.get('[data-testid="landing-tab-editor"]').attributes('href')).toBe('/app')
-    expect(wrapper.findAll('.landing-card')).toHaveLength(3)
+    expect(wrapper.findAll('.landing-features .landing-card')).toHaveLength(3)
+    expect(wrapper.get('[data-testid="landing-cta-final"]').attributes('href')).toBe('/app')
+    wrapper.unmount()
+  })
+
+  it('zeigt Vorteile, drei Schritte, FAQ und passende Tools', async () => {
+    const router = makeRouter()
+    await router.push('/')
+    const wrapper = mount(LandingView, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.findAll('[data-testid="landing-benefit"]')).toHaveLength(3)
+    expect(wrapper.findAll('.landing-steps > li')).toHaveLength(3)
+    expect(wrapper.findAll('.landing-faq-item')).toHaveLength(5)
+    expect(
+      wrapper.findAll('[data-testid="landing-related-link"]').map((a) => a.attributes('href')),
+    ).toEqual([
+      'https://kodinitools.com/texteditor/',
+      'https://kodinitools.com/bilderseriebearbeiten/',
+      'https://kodinitools.com/bildkonverter/',
+    ])
+    const headings = wrapper.findAll('h2').map((h) => h.text())
+    expect(headings).toEqual([
+      'Funktionen',
+      'Weitere Vorteile im Überblick',
+      'In drei Schritten zum fertigen PDF',
+      'Häufig gestellte Fragen (FAQ)',
+      'Passende KodiniTools für deinen Workflow',
+      'Bereit zum Loslegen?',
+    ])
     wrapper.unmount()
   })
 

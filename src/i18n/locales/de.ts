@@ -6,7 +6,7 @@
 export const de = {
   'meta.title': 'Kodini PDF-Editor – PDFs online bearbeiten, zusammenführen, signieren',
   'meta.description':
-    'Kostenloser PDF-Editor im Browser: PDFs zusammenführen, Seiten drehen, löschen und sortieren, Text und Markierungen einfügen, unterschreiben. Dateien bleiben lokal.',
+    'Kostenloser PDF-Editor in deinem Browser: Führe PDFs zusammen, drehe, lösche und sortiere Seiten, füge Text und Markierungen ein und unterschreibe. Deine Dateien bleiben lokal.',
 
   'app.title': 'PDF-Editor',
   'landing.navLabel': 'PDF-Editor',
@@ -14,7 +14,7 @@ export const de = {
   'landing.editor': 'Editor',
   'landing.backToHome': 'Startseite',
   'landing.subtitle':
-    'PDFs zusammenführen, Seiten neu anordnen, Texte ergänzen und Dokumente unterschreiben. Direkt im Browser.',
+    'Führe PDFs zusammen, ordne Seiten neu an, ergänze Texte und unterschreibe Dokumente. Direkt in deinem Browser.',
   'landing.description': 'Kostenlos · Ohne Anmeldung · Lokale Verarbeitung',
   'landing.cta': 'Editor öffnen',
   'landing.imageAlt':
@@ -22,11 +22,62 @@ export const de = {
   'landing.featuresTitle': 'Funktionen',
   'landing.feature1Title': 'Seiten organisieren',
   'landing.feature1Desc':
-    'Mehrere PDFs zusammenführen und Seiten sortieren, drehen oder entfernen.',
+    'Führe mehrere PDFs zusammen und sortiere, drehe oder entferne einzelne Seiten.',
   'landing.feature2Title': 'Dokumente bearbeiten',
-  'landing.feature2Desc': 'Text, Bilder und Markierungen ergänzen oder eine Signatur einfügen.',
+  'landing.feature2Desc': 'Ergänze Text, Bilder und Markierungen oder füge deine Signatur ein.',
   'landing.feature3Title': 'Gezielt exportieren',
-  'landing.feature3Desc': 'Das ganze Dokument oder ausgewählte Seiten als PDF speichern.',
+  'landing.feature3Desc': 'Speichere das ganze Dokument oder ausgewählte Seiten als PDF.',
+  'landing.benefitsTitle': 'Weitere Vorteile im Überblick',
+  'landing.benefit1Title': 'Lokale Verarbeitung ohne Upload',
+  'landing.benefit1Desc':
+    'Deine PDF-Dokumente werden ausschließlich im Arbeitsspeicher deines Browsers verarbeitet. Verträge, Rechnungen oder Formulare verlassen zu keinem Zeitpunkt dein Gerät.',
+  'landing.benefit2Title': 'Mehrere Dateien kombinieren',
+  'landing.benefit2Desc':
+    'Füge beliebig viele PDF-Dokumente zusammen und sortiere die Seiten per Drag & Drop oder mit Alt + Pfeiltaste in die gewünschte Reihenfolge.',
+  'landing.benefit3Title': 'Einzelne Seiten herauslösen',
+  'landing.benefit3Desc':
+    'Exportiere wahlweise das gesamte Dokument oder gezielt ausgewählte Seiten als neue PDF-Datei.',
+  'landing.stepsTitle': 'In drei Schritten zum fertigen PDF',
+  'landing.step1Title': 'PDF öffnen',
+  'landing.step1Desc':
+    'Klicke auf „Editor öffnen“ und ziehe eine oder mehrere PDF-Dateien per Drag & Drop in das Fenster.',
+  'landing.step2Title': 'Seiten ordnen & bearbeiten',
+  'landing.step2Desc':
+    'Verschiebe, drehe oder lösche einzelne Seiten und füge bei Bedarf Text, Markierungen, Bilder oder deine Unterschrift hinzu.',
+  'landing.step3Title': 'Dokument exportieren',
+  'landing.step3Desc':
+    'Wähle aus, ob du alle Seiten oder nur eine bestimmte Auswahl speichern möchtest, und lade das fertige PDF direkt herunter.',
+  'landing.faqTitle': 'Häufig gestellte Fragen (FAQ)',
+  'landing.faq1Q': 'Werden meine PDF-Dateien auf einen Server hochgeladen?',
+  'landing.faq1A':
+    'Nein. Der PDF-Editor arbeitet vollständig lokal in deinem Browser. Deine Dokumente werden nicht an einen Server übertragen und nirgendwo gespeichert – ideal auch für vertrauliche Unterlagen wie Verträge oder Rechnungen.',
+  'landing.faq2Q': 'Wie kann ich ein PDF unterschreiben?',
+  'landing.faq2A':
+    'Wähle in der Werkzeugleiste die Funktion „Signatur“, erstelle deine Unterschrift direkt im Browser und platziere sie an der gewünschten Stelle im Dokument. Hinweis aus der Praxis: Damit fügst du eine grafische Unterschrift (einfache elektronische Signatur) ein – das reicht für die meisten Freigaben, Angebote und Formulare im Alltag aus, ersetzt aber keine behördliche qualifizierte elektronische Signatur (QES).',
+  'landing.faq3Q': 'Kann ich aus einem großen PDF nur einzelne Seiten speichern?',
+  'landing.faq3A':
+    'Ja. Über die Export-Funktion legst du genau fest, ob das gesamte Dokument, nur die aktuelle Seite oder nur die Seiten, die du in der Seitenleiste markiert hast, als neue PDF-Datei gespeichert werden sollen.',
+  'landing.faq4Q': 'Funktionieren auch passwortgeschützte PDF-Dateien?',
+  'landing.faq4A':
+    'Verschlüsselte oder mit einem Öffnungspasswort geschützte PDFs können aus Sicherheitsgründen nicht direkt im Browser entschlüsselt werden. Entferne den Passwortschutz vorher, falls du Seiten aus einem solchen Dokument bearbeiten möchtest.',
+  'landing.faq5Q': 'Ist der PDF-Editor kostenlos und ohne Wasserzeichen?',
+  'landing.faq5A':
+    'Ja. Du kannst deine PDFs komplett kostenlos, ohne Benutzerkonto und ohne fremdes Wasserzeichen bearbeiten, zusammenführen und speichern.',
+  'landing.relatedTitle': 'Passende KodiniTools für deinen Workflow',
+  'landing.related1Title': 'Texteditor',
+  'landing.related1Desc':
+    'Schreibe und formatiere neue Dokumente direkt im Browser (A4, A5, Letter) und exportiere sie als PDF, um sie anschließend im PDF-Editor weiterzubearbeiten.',
+  'landing.related2Title': 'Bildserie bearbeiten',
+  'landing.related2Desc':
+    'Wandle mehrere Fotos oder Scans mit einem Klick in ein mehrseitiges PDF-Dokument mit eigener Titelseite um.',
+  'landing.related3Title': 'Bildkonverter',
+  'landing.related3Desc':
+    'Verkleinere Bilder oder Logos vorab, bevor du sie in dein PDF-Dokument einfügst.',
+  'landing.relatedOpen': 'Tool öffnen',
+  'landing.relatedOpenLabel': '{name} öffnen',
+  'landing.finalTitle': 'Bereit zum Loslegen?',
+  'landing.finalText':
+    'Starte den PDF-Editor direkt in deinem Browser – kostenlos und ohne Anmeldung.',
   'landing.sampleTitle': 'Projektbriefing',
   'landing.sampleNote': 'Freigabe bis 12. Dezember',
   'landing.sampleNoteDetail': 'Bitte Seite 3 gegenzeichnen.',
